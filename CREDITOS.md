@@ -15,8 +15,14 @@ Leonida é um guia de fãs, gratuito e não oficial, sem afiliação, patrocíni
 ### Mapa de Leonida ("The Great State of Leonida")
 
 - **Autor/titular:** imagem fornecida pelo autor do repositório (pasta map/)
-- **Uso no projeto:** Imagem de 11738 × 16384 px, cortada em blocos para o mapa interativo.
+- **Uso no projeto:** Estilo "Mapa ilustrado": imagem de 11738 × 16384 px alinhada ao mapa do jogo e cortada em blocos.
 - **Direitos:** Autoria da cartografia não verificada. A geografia, os nomes e a arte de Leonida pertencem à Rockstar Games.
+
+### [Mapa do jogo (imagem)](https://jeanropke.github.io/GTAVIMap/)
+
+- **Autor/titular:** Rockstar Games, extraída pelo GTAVIMap
+- **Uso no projeto:** Estilo padrão do mapa (public/tiles/jogo), níveis 8 a 15 do arquivo day.pmtiles do GTAVIMap, hospedados no próprio app.
+- **Direitos:** Imagem do mapa © Rockstar Games (o próprio GTAVIMap credita "Map imagery: Rockstar Games"). Reutilizada no mesmo regime dos dados do GTAVIMap, respeitando os direitos dos titulares do jogo.
 
 ### [GTAVIMap](https://jeanropke.github.io/GTAVIMap/)
 

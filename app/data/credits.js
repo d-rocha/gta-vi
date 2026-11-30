@@ -11,7 +11,8 @@ export const CREDITS = [
   {
     group: 'Mapa',
     items: [
-      { name: 'Mapa de Leonida ("The Great State of Leonida")', by: 'imagem fornecida pelo autor do repositório (pasta map/)', url: '', use: 'Imagem de 11738 × 16384 px, cortada em blocos para o mapa interativo.', rights: 'Autoria da cartografia não verificada. A geografia, os nomes e a arte de Leonida pertencem à Rockstar Games.' },
+      { name: 'Mapa de Leonida ("The Great State of Leonida")', by: 'imagem fornecida pelo autor do repositório (pasta map/)', url: '', use: 'Estilo "Mapa ilustrado": imagem de 11738 × 16384 px alinhada ao mapa do jogo e cortada em blocos.', rights: 'Autoria da cartografia não verificada. A geografia, os nomes e a arte de Leonida pertencem à Rockstar Games.' },
+      { name: 'Mapa do jogo (imagem)', by: 'Rockstar Games, extraída pelo GTAVIMap', url: 'https://jeanropke.github.io/GTAVIMap/', use: 'Estilo padrão do mapa (public/tiles/jogo), níveis 8 a 15 do arquivo day.pmtiles do GTAVIMap, hospedados no próprio app.', rights: 'Imagem do mapa © Rockstar Games (o próprio GTAVIMap credita "Map imagery: Rockstar Games"). Reutilizada no mesmo regime dos dados do GTAVIMap, respeitando os direitos dos titulares do jogo.' },
       { name: 'GTAVIMap', by: 'jeanropke', url: 'https://jeanropke.github.io/GTAVIMap/', use: 'Cerca de 4.900 locais do mundo (public/data/world.json): posições, nomes e dicas. Não foram usados o código, os ícones nem as imagens do site.', rights: 'O site autoriza: "Você pode reutilizar os dados coletados pelo GTAVIMap, respeitando os direitos dos titulares do jogo. Reutilizar ou redistribuir o código-fonte original do site exige autorização do autor."' },
       { name: 'Leaflet', by: 'Volodymyr Agafonkin e colaboradores', url: 'https://leafletjs.com', use: 'Motor do mapa interativo.', rights: 'Licença BSD 2-Clause.' }
     ]

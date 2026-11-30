@@ -11,3 +11,4 @@ dist
 map/node_modules
 map/.nuxt
 map/.output
+__pycache__/

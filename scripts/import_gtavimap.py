@@ -4,8 +4,8 @@ O GTAVIMap autoriza o reuso dos dados coletados ("Você pode reutilizar os dados
 GTAVIMap, respeitando os direitos dos titulares do jogo"). Só os dados são usados: nada do código,
 ícones ou imagens do site.
 
-As coordenadas do jogo (x, y em metros) viram u/v do atlas por uma transformação afim ajustada
-pelos nomes de lugares que existem nos dois mapas (regions.json do GTAVIMap x locations.json daqui).
+As coordenadas do GTAVIMap viram pixel do mapa do jogo (afim calibrada pelas ruas, ver calibrate) e daí
+u/v do atlas pela conversão de public/data/geo.json (scripts/map_jogo.py alinha o atlas ao mapa do jogo).
 
 Uso: python3 scripts/import_gtavimap.py  ->  public/data/world.json
 """
@@ -44,18 +44,44 @@ def get(path):
         return json.loads(r.read().decode('utf-8'))
 
 
-def calibrate(regions):
-    names = {m['title'].lower(): (m['x'], m['y']) for g in regions for m in g['markers']}
-    locs = json.load(open(os.path.join(ROOT, 'app', 'data', 'locations.json')))
-    # rótulos pequenos e bem definidos (condados e áreas grandes têm centro impreciso)
-    keep = {'ambrosia', 'hamlet', 'capri', 'bonanza', 'grayson', 'millport', 'key lento', 'lake leonida',
-            'port gellhorn', 'lummox county', 'watson bay', 'belville', 'waning sands',
-            'mount kalaga national park', 'hyde island', 'vice beach', 'leonard county', 'mariana county'}
-    pairs = [(names[l['name'].lower()], (l['coordinates']['u'], l['coordinates']['v']))
-             for l in locs if l['name'].lower() in keep and l['name'].lower() in names]
-    A = np.array([[x, y, 1] for (x, y), _ in pairs])
-    U = np.array([uv for _, uv in pairs])
-    return np.linalg.lstsq(A, U, rcond=None)[0]
+def calibrate(_regions):
+    """Coordenadas do GTAVIMap -> pixel global do nível 12 do mapa do jogo -> u/v do atlas.
+
+    A afim coordenada->pixel é ajustada para que ~9.700 pontos que ficam em ruas (veículos, bombas de
+    combustível, postos) caiam sobre as ruas do mapa do jogo (mínimo da distância média até a rua).
+    Requer public/tiles/jogo (scripts/map_jogo.py) e scipy."""
+    import cv2
+    from scipy.optimize import minimize
+    geo_path = os.path.join(ROOT, 'public', 'data', 'geo.json')
+    geo = json.load(open(geo_path))
+    z, n = geo['z'], 2 ** (geo['z'] - 8)
+    X0 = Y0 = 127 * n * 256
+    mos = np.zeros((256 * n, 256 * n, 3), np.uint8)
+    for i in range(n):
+        for j in range(n):
+            t = os.path.join(ROOT, 'public', 'tiles', 'jogo', str(z), str(127 * n + i), f'{127 * n + j}.jpg')
+            if os.path.exists(t):
+                mos[j * 256:(j + 1) * 256, i * 256:(i + 1) * 256] = cv2.imread(t)
+    h = cv2.cvtColor(mos, cv2.COLOR_BGR2HSV)
+    road = ((h[..., 2] > 185) & (h[..., 1] < 90)).astype(np.uint8)
+    dist = cv2.distanceTransform(1 - road, cv2.DIST_L2, 3)
+    pts = np.array([(m['x'], m['y']) for f in ('native-vehicle-spawns', 'native-transport-world-objects', 'native-gas-stations')
+                    for g in get(f'data/gtavi/{f}.json') for m in g['markers']], float)
+
+    def cost(p):
+        q = pts @ p.reshape(2, 3)[:, :2].T + p.reshape(2, 3)[:, 2]
+        xi = np.clip(q[:, 0].astype(int), 0, mos.shape[1] - 1)
+        yi = np.clip(q[:, 1].astype(int), 0, mos.shape[0] - 1)
+        return np.minimum(dist[yi, xi], 25).mean()
+    p0 = np.array(geo.get('gvToPx0') or [0.1717, -0.0008, 2679.5, -0.0020, -0.1637, 2221.1])  # ponto de partida (rótulos)
+    st = np.array([0.003, 0.003, 30, 0.003, 0.003, 30])
+    r = minimize(cost, p0, method='Nelder-Mead', options={'initial_simplex': np.vstack([p0, p0 + np.diag(st)]), 'maxiter': 6000, 'xatol': 1e-7, 'fatol': 1e-5})
+    A = r.x.reshape(2, 3)
+    print('calibração: distância média até a rua', round(float(r.fun), 2), 'px no nível', z)
+    geo['gvToPx'] = [[*A[0, :2].round(8), round(float(A[0, 2] + X0), 3)], [*A[1, :2].round(8), round(float(A[1, 2] + Y0), 3)]]
+    json.dump(geo, open(geo_path, 'w'), indent=1)
+    M = np.array(geo['toUV'] + [[0, 0, 1]]) @ np.array(geo['gvToPx'] + [[0, 0, 1]])
+    return lambda xy1: (M @ np.asarray(xy1, float))[:2]
 
 
 def main():
@@ -83,7 +109,7 @@ def main():
             for i, m in enumerate(g['markers'], 1):
                 if m.get('mapRegion', 'main') != 'main' or m['key'] in seen:
                     continue
-                u, v = np.array([m['x'], m['y'], 1]) @ sol
+                u, v = sol([m['x'], m['y'], 1])
                 if not (0 <= u <= 1 and 0 <= v <= 1):
                     continue
                 seen.add(m['key'])
@@ -94,7 +120,7 @@ def main():
                 info = tr(m['key'], 'hint') or tr(ik, 'hint') or tr(m.get('descriptionI18nKey', ''), 'desc') or tr(m['key'], 'desc')
                 if info and (NOISE.search(info) or info == types[ti].get('d')):
                     info = None
-                points.append([ti, m['key'], nm, round(float(u), 5), round(float(v), 5), info, i])
+                points.append([ti, m['key'], nm, round(float(u), 6), round(float(v), 6), info, i])
     used = sorted({p[0] for p in points})
     remap = {o: n for n, o in enumerate(used)}
     out = {
@@ -102,7 +128,7 @@ def main():
         'types': [types[o] for o in used],
         'points': [[remap[p[0]], *p[1:]] for p in points],
         # nomes de lugares, mostrados como etiquetas quando o mapa troca para a versão sem nomes impressos
-        'places': [[m['title'], *[round(float(c), 5) for c in np.array([m['x'], m['y'], 1]) @ sol], 1 if m.get('importance') == 'major' else 0]
+        'places': [[m['title'], *[round(float(c), 5) for c in sol([m['x'], m['y'], 1])], 1 if m.get('importance') == 'major' else 0]
                    for g in regions for m in g['markers'] if m.get('maxZoom', 99) > 9],
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

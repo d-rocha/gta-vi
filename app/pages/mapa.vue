@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref, watch, shallowRef, nextTick } from 'vue'
-import META from '~/../public/tiles/leonida/meta.json'
+import GEO from '~/../public/data/geo.json'
 import { P } from '~/utils/icons.js'
 
 const route = useRoute()
@@ -35,9 +35,15 @@ let layer: any = null
 const markers = new Map<string, any>()
 const sel = ref<any>(null)
 const far = ref(true)
-const MZ = META.maxNativeZoom
-const ll = (u: number, v: number) => map.value.unproject([u * META.width, v * META.height], MZ)
-const uv = (latlng: any) => { const pt = map.value.project(latlng, MZ); return { u: pt.x / META.width, v: pt.y / META.height } }
+// u/v (posição no atlas, 0–1) <-> pixel global do nível GEO.z do mapa do jogo (Web Mercator), ver scripts/map_jogo.py
+const [F, T] = [GEO.fromUV, GEO.toUV]
+const ll = (u: number, v: number) => map.value.unproject([F[0][0] * u + F[0][1] * v + F[0][2], F[1][0] * u + F[1][1] * v + F[1][2]], GEO.z)
+const uv = (latlng: any) => { const p = map.value.project(latlng, GEO.z); return { u: T[0][0] * p.x + T[0][1] * p.y + T[0][2], v: T[1][0] * p.x + T[1][1] * p.y + T[1][2] } }
+// limiares de zoom (níveis do mapa do jogo)
+const FAR_Z = 11.3
+const FLY_Z = 12.5
+const MAJOR_Z = 10.4
+const MINOR_Z = 11.8
 
 function icon(p: any, i = -1) {
   const done = pointDone(p)
@@ -51,7 +57,7 @@ function icon(p: any, i = -1) {
   })
 }
 // longe: pontos do mundo viram bolinhas num canvas; perto: ícones só do que está na tela
-const DOT_Z = 4.5
+const DOT_Z = 12.8
 const MAX_DOM = 700
 let dots: any = null
 let renderer: any = null
@@ -116,7 +122,7 @@ function select(p: any, fly = false) {
   if (prev) { markers.get(prev.id)?.setIcon(icon(prev)); sig.delete(prev.id) }
   if (p) markers.get(p.id)?.setIcon(icon(p))
   if (prev?.kind === 'world' || p?.kind === 'world') render()
-  if (p && fly) map.value.flyTo(ll(p.u, p.v), Math.max(map.value.getZoom(), 4), { duration: 0.9 })
+  if (p && fly) map.value.flyTo(ll(p.u, p.v), Math.max(map.value.getZoom(), FLY_Z), { duration: 0.9 })
   nextTick(placeCard)
 }
 
@@ -153,57 +159,60 @@ function startAdd() { addMode.value = !addMode.value; sel.value = null; if (addM
 
 onMounted(async () => {
   L = (await import('leaflet')).default
-  const m = L.map(el.value, { crs: L.CRS.Simple, minZoom: 0, maxZoom: 6, zoomControl: false, attributionControl: false, zoomSnap: 0.25, wheelPxPerZoomLevel: 90, maxBoundsViscosity: 0.9 })
+  const m = L.map(el.value, { minZoom: 8, maxZoom: 16, zoomControl: false, attributionControl: false, zoomSnap: 0.25, wheelPxPerZoomLevel: 90, maxBoundsViscosity: 0.9, worldCopyJump: false })
   map.value = m
-  const bounds = L.latLngBounds(m.unproject([0, META.height], MZ), m.unproject([META.width, 0], MZ))
-  const tiles = (url: string, minNativeZoom: number) => L.tileLayer(url, { tileSize: 256, noWrap: true, bounds, maxNativeZoom: MZ, minNativeZoom, keepBuffer: 4 })
-  baseTiles = tiles('/tiles/leonida/{z}/{x}/{y}.webp', 0).addTo(m)
-  // versão sem os nomes impressos (OCR + preenchimento, scripts/remove_labels.py) para o zoom aproximado
-  cleanTiles = tiles('/tiles/leonida-limpo/{z}/{x}/{y}.webp', 3)
+  const bounds = L.latLngBounds(ll(0, 1), ll(1, 0))
+  const tiles = (url: string, cfg: any) => L.tileLayer(url, { tileSize: 256, noWrap: true, bounds: bounds.pad(0.05), minNativeZoom: cfg.minZoom, maxNativeZoom: cfg.maxNativeZoom, keepBuffer: 4, errorTileUrl: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==' })
+  // mapa do jogo (sem nomes) e atlas ilustrado (com nomes), no mesmo grid
+  gameTiles = tiles('/tiles/jogo/{z}/{x}/{y}.jpg', GEO.game)
+  atlasTiles = tiles('/tiles/atlas/{z}/{x}/{y}.webp', GEO.atlas)
   labels = L.layerGroup()
   m.setMaxBounds(bounds.pad(0.25))
   m.fitBounds(bounds, { padding: [10, 10] })
   m.setMinZoom(m.getZoom() - 0.5)
+  applyStyle()
   renderer = L.canvas({ padding: 0.3, tolerance: 6 })
   dots = L.layerGroup().addTo(m)
   layer = L.layerGroup().addTo(m)
   // pontos pequenos de longe, ícones de perto
-  const zoomClass = () => (far.value = m.getZoom() < 3)
+  const zoomClass = () => { far.value = m.getZoom() < FAR_Z; minor.value = m.getZoom() >= MINOR_Z; major.value = m.getZoom() >= MAJOR_Z }
   zoomClass()
   m.on('zoomend', zoomClass)
   m.on('move zoom', placeCard)
   m.on('moveend zoomend', render)
-  m.on('zoomend', syncLabels)
   m.on('click', (e: any) => {
     if (addMode.value) { draft.value = uv(e.latlng); addMode.value = false; return }
     sel.value = null
   })
   render()
   focusFromQuery()
-  syncLabels()
-  loadWorld().then(() => { buildLabels(); syncLabels(); nextTick(focusFromQuery) })
+  loadWorld().then(() => { buildLabels(); nextTick(focusFromQuery) })
 })
 
-// ---- nomes: impressos no mapa de longe; de perto, mapa limpo + etiquetas de tamanho fixo
-const CLEAN_Z = 4
-let baseTiles: any = null
-let cleanTiles: any = null
+// ---- estilo: mapa do jogo (sem nomes, com etiquetas próprias) ou atlas ilustrado (nomes impressos)
+let gameTiles: any = null
+let atlasTiles: any = null
 let labels: any = null
-const hideLabels = computed(() => store.state.prefs.mapHideLabels !== false)
+const minor = ref(false)
+const major = ref(false)
+const style = computed(() => (store.state.prefs.mapStyle === 'atlas' ? 'atlas' : 'jogo'))
 function buildLabels() {
   labels.clearLayers()
   for (const p of places.value) {
     L.marker(ll(p.u, p.v), { interactive: false, keyboard: false, zIndexOffset: -1000, icon: L.divIcon({ className: 'place-lbl' + (p.major ? ' major' : ''), html: `<span>${p.name}</span>`, iconSize: [0, 0] }) }).addTo(labels)
   }
 }
-function syncLabels() {
+function applyStyle() {
   const m = map.value
-  if (!m || !baseTiles) return
-  const clean = hideLabels.value && m.getZoom() >= CLEAN_Z
-  if (clean && !m.hasLayer(cleanTiles)) { cleanTiles.addTo(m); m.addLayer(labels) }
-  if (!clean && m.hasLayer(cleanTiles)) { m.removeLayer(cleanTiles); m.removeLayer(labels) }
+  if (!m || !gameTiles) return
+  const game = style.value === 'jogo'
+  const [on, off] = game ? [gameTiles, atlasTiles] : [atlasTiles, gameTiles]
+  if (m.hasLayer(off)) m.removeLayer(off)
+  if (!m.hasLayer(on)) on.addTo(m)
+  if (game) m.addLayer(labels)
+  else m.removeLayer(labels)
 }
-watch(hideLabels, syncLabels)
+watch(style, applyStyle)
 onBeforeUnmount(() => map.value?.remove())
 watch([visible, () => JSON.stringify(store.state.done)], render)
 watch(sel, (p, old) => { if (!p && old) { markers.get(old.id)?.setIcon(icon(old)); sig.delete(old.id); if (old.kind === 'world') render() } })
@@ -273,8 +282,8 @@ async function importPins(e: Event) {
       name: String(p.name || 'Sem nome').slice(0, 80),
       cat: LOC_CATS[p.cat] ? p.cat : 'poi',
       // aceita u/v normalizados ou x/y em pixels do mapa original (11738 × 16384)
-      u: p.u ?? (p.x != null ? p.x / META.sourceWidth : NaN),
-      v: p.v ?? (p.y != null ? p.y / META.sourceHeight : NaN),
+      u: p.u ?? (p.x != null ? p.x / 11738 : NaN),
+      v: p.v ?? (p.y != null ? p.y / 16384 : NaN),
       desc: p.desc ? String(p.desc).slice(0, 400) : undefined
     })).filter((p: any) => p.u >= 0 && p.u <= 1 && p.v >= 0 && p.v <= 1)
     const known = new Set(store.state.pins.map((p) => p.id))
@@ -302,7 +311,7 @@ useHead({ title: 'Mapa de Leonida · Leonida' })
     </aside>
 
     <!-- a classe de zoom fica no pai: o Leaflet controla as classes do próprio elemento do mapa -->
-    <div class="map-stage" :class="{ far }">
+    <div class="map-stage" :class="[{ far, minor, major }, `st-${style}`]">
       <div ref="el" class="leaf" />
       <div class="map-top">
         <Search v-model="q" placeholder="Buscar um lugar em Leonida…" />

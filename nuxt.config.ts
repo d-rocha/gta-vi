@@ -77,13 +77,13 @@ export default defineNuxtConfig({
       navigateFallback: '/',
       // blocos do mapa ficam fora do precache e entram no cache conforme você navega
       globPatterns: ['**/*.{js,css,html,svg,png,ico,json}', 'tiles/leonida/overview.webp', 'personagens/*.webp'],
-      globIgnores: ['tiles/leonida/[0-9]*/**'],
+      globIgnores: ['tiles/jogo/**', 'tiles/atlas/**'],
       maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
       runtimeCaching: [
         {
           urlPattern: ({ url }: { url: URL }) => url.pathname.startsWith('/tiles/'),
           handler: 'CacheFirst',
-          options: { cacheName: 'leonida-tiles', expiration: { maxEntries: 1200, maxAgeSeconds: 60 * 60 * 24 * 180 } }
+          options: { cacheName: 'leonida-tiles', expiration: { maxEntries: 4000, maxAgeSeconds: 60 * 60 * 24 * 180 } }
         },
         {
           urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,

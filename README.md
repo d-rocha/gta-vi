@@ -16,27 +16,23 @@ Publique `.output/public` em hospedagem estática com HTTPS. Rotas desconhecidas
 
 ## Mapa
 
-O mapa usa a imagem oficial de Leonida (11738 × 16384 px) que está em `map/public/maps/leonida/original.jpg`, cortada em blocos de 256 px (`public/tiles/leonida/`, 993 blocos, cerca de 5 MB) e exibida com Leaflet. Os blocos entram no cache conforme você navega.
+O mapa tem dois estilos no mesmo grid (Web Mercator, blocos XYZ, Leaflet):
+
+- **Mapa do jogo** (padrão): a imagem do mapa do jogo, sem nomes impressos, nítida até o nível de rua (`public/tiles/jogo/`, níveis 8 a 15, cerca de 49 MB, sem os blocos de mar). Vem do arquivo `day.pmtiles` do [GTAVIMap](https://jeanropke.github.io/GTAVIMap/); a imagem é da Rockstar Games. Os nomes dos lugares aparecem como etiquetas de tamanho fixo.
+- **Atlas ilustrado**: o mapa de `map/public/maps/leonida/original.jpg` (com nomes), alinhado ao do jogo pelas linhas de costa (SIFT + RANSAC + refino por correlação) e reprojetado nos mesmos blocos (`public/tiles/atlas/`, níveis 8 a 13).
+
+`public/data/geo.json` guarda a conversão entre u/v do atlas (0–1, usado em todos os pontos) e o pixel do mapa do jogo.
 
 ```bash
-npm run tiles      # recria os blocos a partir do JPEG original (Python 3 + Pillow)
+pip install pmtiles opencv-python-headless numpy scipy
+python3 scripts/map_jogo.py          # baixa o day.pmtiles, extrai os blocos, alinha o atlas e grava geo.json
+python3 scripts/import_gtavimap.py   # baixa os pontos, calibra pelas ruas e grava public/data/world.json
+npm run tiles                        # (opcional) recria a imagem de visão geral do atlas
 ```
 
-Os pontos vêm de `app/data/locations.json` (30 locais conferidos pelos rótulos do mapa, em coordenadas normalizadas u/v, ver `map/docs/leonida/COORDENADAS.md`). Missões e extras são posicionados no local citado e agrupados por cidade.
+Os pontos do guia vêm de `app/data/locations.json` (30 locais conferidos pelos rótulos do atlas, ver `map/docs/leonida/COORDENADAS.md`). Missões e extras são posicionados no local citado e agrupados por cidade.
 
-Os locais do mundo (cerca de 4.900 pontos: colecionáveis, cartas, flamingos, dobrões, saltos, assaltos, cofres, encontros aleatórios, lojas, etc.) ficam em `public/data/world.json` e são carregados quando o mapa abre. Eles vêm do [GTAVIMap](https://jeanropke.github.io/GTAVIMap/), que autoriza o reuso dos dados coletados. Só os dados são usados, sem código, ícones nem imagens do site. As coordenadas do jogo são convertidas para u/v por uma transformação afim, calibrada com os nomes de lugares que aparecem nos dois mapas.
-
-```bash
-python3 scripts/import_gtavimap.py   # baixa e converte de novo (Python 3 + numpy)
-```
-
-A partir do zoom 4, o mapa troca para uma versão sem os nomes impressos (`public/tiles/leonida-limpo/`, níveis 3 a 5) e mostra os nomes dos lugares em etiquetas de tamanho fixo. Para isso, os nomes foram detectados por OCR e apagados com preenchimento (inpainting). Embaixo dos rótulos grandes fica uma área suavizada, porque a imagem original não tem o que está coberto pelas letras. Isso pode ser desligado no painel de categorias.
-
-```bash
-pip install opencv-python-headless rapidocr-onnxruntime
-python3 scripts/remove_labels.py map/public/maps/leonida/original.jpg /tmp/limpo.png
-python3 scripts/make_tiles.py /tmp/limpo.png public/tiles/leonida-limpo 3
-```
+Os locais do mundo (cerca de 4.900 pontos: colecionáveis, cartas, flamingos, dobrões, saltos, assaltos, cofres, encontros aleatórios, lojas, etc.) ficam em `public/data/world.json` e são carregados quando o mapa abre. Eles vêm do GTAVIMap, que autoriza o reuso dos dados coletados; não foram usados o código, os ícones nem as imagens do site. A posição é calibrada para que os ~9.700 pontos que ficam em ruas caiam sobre as ruas do mapa do jogo (erro médio abaixo de 3 px no nível 12).
 
 Quando o mapa está afastado, esses pontos são desenhados como bolinhas num canvas. De perto, viram ícones, e só os que estão na tela são renderizados.
 
