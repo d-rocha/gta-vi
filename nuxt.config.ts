@@ -76,7 +76,7 @@ export default defineNuxtConfig({
     workbox: {
       navigateFallback: '/',
       // blocos do mapa ficam fora do precache e entram no cache conforme você navega
-      globPatterns: ['**/*.{js,css,html,svg,png,ico,json}', 'tiles/leonida/overview.webp'],
+      globPatterns: ['**/*.{js,css,html,svg,png,ico,json}', 'tiles/leonida/overview.webp', 'personagens/*.webp'],
       globIgnores: ['tiles/leonida/[0-9]*/**'],
       maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
       runtimeCaching: [
