@@ -153,10 +153,14 @@ function startAdd() { addMode.value = !addMode.value; sel.value = null; if (addM
 
 onMounted(async () => {
   L = (await import('leaflet')).default
-  const m = L.map(el.value, { crs: L.CRS.Simple, minZoom: 0, maxZoom: 7, zoomControl: false, attributionControl: false, zoomSnap: 0.25, wheelPxPerZoomLevel: 90, maxBoundsViscosity: 0.9 })
+  const m = L.map(el.value, { crs: L.CRS.Simple, minZoom: 0, maxZoom: 6, zoomControl: false, attributionControl: false, zoomSnap: 0.25, wheelPxPerZoomLevel: 90, maxBoundsViscosity: 0.9 })
   map.value = m
   const bounds = L.latLngBounds(m.unproject([0, META.height], MZ), m.unproject([META.width, 0], MZ))
-  L.tileLayer('/tiles/leonida/{z}/{x}/{y}.webp', { tileSize: 256, noWrap: true, bounds, maxNativeZoom: MZ, minNativeZoom: 0, keepBuffer: 4 }).addTo(m)
+  const tiles = (url: string, minNativeZoom: number) => L.tileLayer(url, { tileSize: 256, noWrap: true, bounds, maxNativeZoom: MZ, minNativeZoom, keepBuffer: 4 })
+  baseTiles = tiles('/tiles/leonida/{z}/{x}/{y}.webp', 0).addTo(m)
+  // versão sem os nomes impressos (OCR + preenchimento, scripts/remove_labels.py) para o zoom aproximado
+  cleanTiles = tiles('/tiles/leonida-limpo/{z}/{x}/{y}.webp', 3)
+  labels = L.layerGroup()
   m.setMaxBounds(bounds.pad(0.25))
   m.fitBounds(bounds, { padding: [10, 10] })
   m.setMinZoom(m.getZoom() - 0.5)
@@ -169,14 +173,37 @@ onMounted(async () => {
   m.on('zoomend', zoomClass)
   m.on('move zoom', placeCard)
   m.on('moveend zoomend', render)
+  m.on('zoomend', syncLabels)
   m.on('click', (e: any) => {
     if (addMode.value) { draft.value = uv(e.latlng); addMode.value = false; return }
     sel.value = null
   })
   render()
   focusFromQuery()
-  loadWorld().then(() => nextTick(focusFromQuery))
+  syncLabels()
+  loadWorld().then(() => { buildLabels(); syncLabels(); nextTick(focusFromQuery) })
 })
+
+// ---- nomes: impressos no mapa de longe; de perto, mapa limpo + etiquetas de tamanho fixo
+const CLEAN_Z = 4
+let baseTiles: any = null
+let cleanTiles: any = null
+let labels: any = null
+const hideLabels = computed(() => store.state.prefs.mapHideLabels !== false)
+function buildLabels() {
+  labels.clearLayers()
+  for (const p of places.value) {
+    L.marker(ll(p.u, p.v), { interactive: false, keyboard: false, zIndexOffset: -1000, icon: L.divIcon({ className: 'place-lbl' + (p.major ? ' major' : ''), html: `<span>${p.name}</span>`, iconSize: [0, 0] }) }).addTo(labels)
+  }
+}
+function syncLabels() {
+  const m = map.value
+  if (!m || !baseTiles) return
+  const clean = hideLabels.value && m.getZoom() >= CLEAN_Z
+  if (clean && !m.hasLayer(cleanTiles)) { cleanTiles.addTo(m); m.addLayer(labels) }
+  if (!clean && m.hasLayer(cleanTiles)) { m.removeLayer(cleanTiles); m.removeLayer(labels) }
+}
+watch(hideLabels, syncLabels)
 onBeforeUnmount(() => map.value?.remove())
 watch([visible, () => JSON.stringify(store.state.done)], render)
 watch(sel, (p, old) => { if (!p && old) { markers.get(old.id)?.setIcon(icon(old)); sig.delete(old.id); if (old.kind === 'world') render() } })

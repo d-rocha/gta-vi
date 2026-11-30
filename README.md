@@ -30,6 +30,14 @@ Os locais do mundo (cerca de 4.900 pontos: colecionáveis, cartas, flamingos, do
 python3 scripts/import_gtavimap.py   # baixa e converte de novo (Python 3 + numpy)
 ```
 
+A partir do zoom 4, o mapa troca para uma versão sem os nomes impressos (`public/tiles/leonida-limpo/`, níveis 3 a 5) e mostra os nomes dos lugares em etiquetas de tamanho fixo. Para isso, os nomes foram detectados por OCR e apagados com preenchimento (inpainting). Embaixo dos rótulos grandes fica uma área suavizada, porque a imagem original não tem o que está coberto pelas letras. Isso pode ser desligado no painel de categorias.
+
+```bash
+pip install opencv-python-headless rapidocr-onnxruntime
+python3 scripts/remove_labels.py map/public/maps/leonida/original.jpg /tmp/limpo.png
+python3 scripts/make_tiles.py /tmp/limpo.png public/tiles/leonida-limpo 3
+```
+
 Quando o mapa está afastado, esses pontos são desenhados como bolinhas num canvas. De perto, viram ícones, e só os que estão na tela são renderizados.
 
 A pasta `map/` mantém o atlas original (com o modo 3D em Three.js/TresJS), os scripts de geração e a documentação.

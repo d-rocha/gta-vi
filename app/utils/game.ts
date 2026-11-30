@@ -124,11 +124,13 @@ export const allPoints = () => [...mapPoints(), ...(world.value || []), ...store
 // ---- pontos do mundo (~5 mil): dados do GTAVIMap, carregados sob demanda de /data/world.json
 // formato compacto: types[{k,n,c,col,d?}] e points[[tipo, chave, nome|null, u, v, dica|null, nº]]
 export const world = shallowRef<any[] | null>(null)
+export const places = shallowRef<any[]>([])
 let _world: Promise<void> | null = null
 export function loadWorld() {
   return (_world ||= fetch('/data/world.json')
     .then((r) => r.json())
     .then((d) => {
+      places.value = (d.places || []).map((p: any[]) => ({ name: p[0], u: p[1], v: p[2], major: !!p[3] }))
       world.value = d.points.map((p: any[]) => {
         const t = d.types[p[0]]
         return decorate({ id: `w:${p[1]}`, name: p[2] || `${t.n} nº ${p[6]}`, cat: t.c, u: p[3], v: p[4], desc: p[5] || t.d || '', type: t.n, col: t.col, kind: 'world' })

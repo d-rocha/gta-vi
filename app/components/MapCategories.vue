@@ -5,6 +5,7 @@ import { P } from '~/utils/icons.js'
 const props = defineProps<{ active: Set<string>; points: any[] }>()
 const emit = defineEmits<{ toggle: [cat: string]; all: [] }>()
 const hideFound = computed({ get: () => store.state.prefs.mapHideFound, set: (v: boolean) => store.setPref('mapHideFound', v) })
+const hideLabels = computed({ get: () => store.state.prefs.mapHideLabels !== false, set: (v: boolean) => store.setPref('mapHideLabels', v) })
 const count = (c: string) => {
   const list = props.points.filter((p) => p.cat === c)
   return { done: list.filter(pointDone).length, total: list.length }
@@ -29,5 +30,6 @@ const groups = computed(() => CAT_GROUPS.map((g) => ({ g, cats: Object.keys(LOC_
       </div>
     </section>
     <Toggle v-model="hideFound" label="Ocultar encontrados" />
+    <Toggle v-model="hideLabels" label="Esconder nomes impressos ao aproximar" />
   </div>
 </template>

@@ -61,7 +61,8 @@ def calibrate(regions):
 def main():
     t = get('locales/pt.json')
     tr = lambda k, f='name': (t.get(f'base.{k}.{f}') or '').strip()
-    sol = calibrate(get('data/gtavi/regions.json'))
+    regions = get('data/gtavi/regions.json')
+    sol = calibrate(regions)
     files = [d['path'] for d in get('data/datasets.json')['datasets']]
     types, points, seen = [], [], set()
     for path in files:
@@ -100,6 +101,9 @@ def main():
         'source': 'GTAVIMap (jeanropke.github.io/GTAVIMap) — dados reutilizados com permissão do site',
         'types': [types[o] for o in used],
         'points': [[remap[p[0]], *p[1:]] for p in points],
+        # nomes de lugares, mostrados como etiquetas quando o mapa troca para a versão sem nomes impressos
+        'places': [[m['title'], *[round(float(c), 5) for c in np.array([m['x'], m['y'], 1]) @ sol], 1 if m.get('importance') == 'major' else 0]
+                   for g in regions for m in g['markers'] if m.get('maxZoom', 99) > 9],
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w', encoding='utf-8') as f:

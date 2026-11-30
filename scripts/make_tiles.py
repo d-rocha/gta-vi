@@ -20,6 +20,7 @@ OUT = sys.argv[2] if len(sys.argv) > 2 else 'public/tiles/leonida'
 TILE = 256
 MAX_Z = 5  # 2^5 * 256 = 8192 px de altura no nível mais detalhado
 QUALITY = 74
+MIN_Z = int(sys.argv[3]) if len(sys.argv) > 3 else 0  # níveis abaixo deste não são gerados
 
 src = Image.open(SRC).convert('RGB')
 W0, H0 = src.size
@@ -33,7 +34,7 @@ print('base', BW, BH)
 total = 0
 size = 0
 level = base
-for z in range(MAX_Z, -1, -1):
+for z in range(MAX_Z, MIN_Z - 1, -1):
     w, h = level.size
     cols, rows = math.ceil(w / TILE), math.ceil(h / TILE)
     for x in range(cols):

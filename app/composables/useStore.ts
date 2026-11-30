@@ -10,6 +10,7 @@ type Prefs = {
   charFilter: string
   mapCats: string[] | null
   mapHideFound: boolean
+  mapHideLabels?: boolean
   eggTypes: string[] | null
   collectGroups: string[] | null
 }
