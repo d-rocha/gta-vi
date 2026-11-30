@@ -50,24 +50,62 @@ function icon(p: any, i = -1) {
     html: `<span class="${cls}" style="--c:${p.color};--d:${i < 0 ? 0 : Math.min(i, 60) * 8}ms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${(P as any)[p.glyph] || ''}</svg>${badge}</span>`
   })
 }
-// render incremental: novos marcadores entram animados; os existentes só atualizam o estado
+// longe: pontos do mundo viram bolinhas num canvas; perto: ícones só do que está na tela
+const DOT_Z = 4.5
+const MAX_DOM = 700
+let dots: any = null
+let renderer: any = null
+const dotMarkers = new Map<string, any>()
+const sig = new Map<string, string>()
+function viewBox() {
+  const b = map.value.getBounds().pad(0.2)
+  const a = uv(b.getNorthWest())
+  const c = uv(b.getSouthEast())
+  return { u0: Math.min(a.u, c.u), u1: Math.max(a.u, c.u), v0: Math.min(a.v, c.v), v1: Math.max(a.v, c.v) }
+}
+function onPin(p: any, e: any) {
+  L.DomEvent.stopPropagation(e)
+  // no modo de adicionar, tocar num pino também posiciona o ponto novo ali
+  if (addMode.value) { draft.value = uv(e.latlng); addMode.value = false; return }
+  select(p)
+}
+// render incremental: novos marcadores entram animados; os existentes só mudam se o estado mudou
 function render() {
   if (!map.value) return
-  const keep = new Set(visible.value.map((p: any) => p.id))
-  for (const [id, mk] of markers) if (!keep.has(id)) { layer.removeLayer(mk); markers.delete(id) }
-  let i = 0
+  const dotMode = map.value.getZoom() < DOT_Z
+  const box = viewBox()
+  const selId = sel.value?.id
+  const dom: any[] = []
+  const dotList: any[] = []
   for (const p of visible.value) {
+    if (p.kind !== 'world' || p.id === selId) dom.push(p)
+    else if (dotMode) dotList.push(p)
+    else if (p.u >= box.u0 && p.u <= box.u1 && p.v >= box.v0 && p.v <= box.v1 && dom.length < MAX_DOM) dom.push(p)
+  }
+  const keep = new Set(dom.map((p: any) => p.id))
+  for (const [id, mk] of markers) if (!keep.has(id)) { layer.removeLayer(mk); markers.delete(id); sig.delete(id) }
+  let i = 0
+  for (const p of dom) {
+    const s = `${pointDone(p)}|${p.id === selId}|${p.kind === 'cluster' ? p.ref.list.filter((m: any) => !store.isDone(m.id)).length : ''}`
     const mk = markers.get(p.id)
-    if (mk) { mk.setLatLng(ll(p.u, p.v)); mk.setIcon(icon(p)); continue }
+    if (mk) { if (sig.get(p.id) !== s) { mk.setIcon(icon(p)); sig.set(p.id, s) } continue }
     const m = L.marker(ll(p.u, p.v), { icon: icon(p, i++), keyboard: true, title: p.name, riseOnHover: true })
-    m.on('click', (e: any) => {
-      L.DomEvent.stopPropagation(e)
-      // no modo de adicionar, tocar num pino também posiciona o ponto novo ali
-      if (addMode.value) { draft.value = uv(e.latlng); addMode.value = false; return }
-      select(p)
-    })
+    m.on('click', (e: any) => onPin(p, e))
     m.addTo(layer)
     markers.set(p.id, m)
+    sig.set(p.id, s)
+  }
+  const keepDots = new Set(dotList.map((p: any) => p.id))
+  for (const [id, d] of dotMarkers) if (!keepDots.has(id)) { dots.removeLayer(d); dotMarkers.delete(id) }
+  for (const p of dotList) {
+    const done = pointDone(p)
+    const d = dotMarkers.get(p.id)
+    const style = { radius: p.col ? 4.5 : 3.6, fillColor: p.color, fillOpacity: done ? 0.3 : 0.95, color: '#140d2b', opacity: done ? 0.3 : 0.9, weight: 1.2 }
+    if (d) { d.setStyle(style); continue }
+    const c = L.circleMarker(ll(p.u, p.v), { ...style, renderer, bubblingMouseEvents: false })
+    c.on('click', (e: any) => onPin(p, e))
+    c.addTo(dots)
+    dotMarkers.set(p.id, c)
   }
   placeCard()
 }
@@ -75,8 +113,9 @@ function select(p: any, fly = false) {
   panned = false
   const prev = sel.value
   sel.value = p
-  if (prev) markers.get(prev.id)?.setIcon(icon(prev))
+  if (prev) { markers.get(prev.id)?.setIcon(icon(prev)); sig.delete(prev.id) }
   if (p) markers.get(p.id)?.setIcon(icon(p))
+  if (prev?.kind === 'world' || p?.kind === 'world') render()
   if (p && fly) map.value.flyTo(ll(p.u, p.v), Math.max(map.value.getZoom(), 4), { duration: 0.9 })
   nextTick(placeCard)
 }
@@ -121,22 +160,26 @@ onMounted(async () => {
   m.setMaxBounds(bounds.pad(0.25))
   m.fitBounds(bounds, { padding: [10, 10] })
   m.setMinZoom(m.getZoom() - 0.5)
+  renderer = L.canvas({ padding: 0.3, tolerance: 6 })
+  dots = L.layerGroup().addTo(m)
   layer = L.layerGroup().addTo(m)
   // pontos pequenos de longe, ícones de perto
   const zoomClass = () => (far.value = m.getZoom() < 3)
   zoomClass()
   m.on('zoomend', zoomClass)
   m.on('move zoom', placeCard)
+  m.on('moveend zoomend', render)
   m.on('click', (e: any) => {
     if (addMode.value) { draft.value = uv(e.latlng); addMode.value = false; return }
     sel.value = null
   })
   render()
   focusFromQuery()
+  loadWorld().then(() => nextTick(focusFromQuery))
 })
 onBeforeUnmount(() => map.value?.remove())
 watch([visible, () => JSON.stringify(store.state.done)], render)
-watch(sel, (p, old) => { if (!p && old) markers.get(old.id)?.setIcon(icon(old)) })
+watch(sel, (p, old) => { if (!p && old) { markers.get(old.id)?.setIcon(icon(old)); sig.delete(old.id); if (old.kind === 'world') render() } })
 
 function focusFromQuery() {
   const want = String(route.query.p || '')
@@ -150,7 +193,7 @@ watch(() => route.query.p, focusFromQuery)
 
 // ---- busca
 const q = ref('')
-const results = computed(() => { const v = norm(q.value.trim()); return v ? all.value.filter((p: any) => norm(`${p.name} ${p.desc || ''}`).includes(v)).slice(0, 8) : [] })
+const results = computed(() => { const v = norm(q.value.trim()); return v ? all.value.filter((p: any) => norm(`${p.name} ${p.type || ''} ${p.desc || ''}`).includes(v)).slice(0, 8) : [] })
 function go(p: any) {
   if (!active.value.has(p.cat)) { active.value = new Set([...active.value, p.cat]); persist() }
   q.value = ''
@@ -160,7 +203,7 @@ function go(p: any) {
 
 // ---- card: detalhes, compartilhar, editar
 const catOf = (p: any) => LOC_CATS[p.cat]
-const catCount = computed(() => { if (!sel.value) return ''; const l = all.value.filter((x: any) => x.cat === sel.value.cat); return `${l.filter(pointDone).length} de ${l.length}` })
+const catCount = computed(() => { const s = sel.value; if (!s) return ''; const l = all.value.filter((x: any) => (s.kind === 'world' ? x.type === s.type : x.cat === s.cat)); return `${l.filter(pointDone).length} de ${l.length}` })
 const detailTo = computed(() => { const p = sel.value; return !p ? '' : p.kind === 'mission' ? `/missao/${p.id}` : p.kind === 'side' ? '/estranhos' : '' })
 const missionsHere = computed(() => (sel.value?.kind === 'loc' ? MISSIONS.filter((m: any) => m.loc === sel.value.ref.id).length : 0))
 const editing = ref<any>(null)
@@ -228,6 +271,7 @@ useHead({ title: 'Mapa de Leonida · Leonida' })
         <p class="kicker">Seus pontos · {{ store.state.pins.length }}</p>
         <div class="btns"><button class="btn sm ghost" @click="exportPins"><AppIcon name="download" /> Exportar</button><label class="btn sm ghost"><AppIcon name="upload" /> Importar JSON<input type="file" accept="application/json,.json" hidden @change="importPins"></label></div>
       </div>
+      <p class="data-credit">Locais do mundo: dados do <a href="https://jeanropke.github.io/GTAVIMap/" target="_blank" rel="noopener">GTAVIMap</a>.</p>
     </aside>
 
     <!-- a classe de zoom fica no pai: o Leaflet controla as classes do próprio elemento do mapa -->
@@ -254,7 +298,7 @@ useHead({ title: 'Mapa de Leonida · Leonida' })
         <div v-if="sel" :key="sel.id" ref="card" class="pincard" :class="{ below: cardPos.below }" :style="{ left: cardPos.x + 'px', top: cardPos.y + 'px', '--ax': cardPos.arrow + 'px' }" @click.stop>
           <header>
             <span class="pincard-ic" :style="{ '--c': sel.color }"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" v-html="(P as any)[sel.glyph]" /></span>
-            <p class="kicker">{{ catOf(sel).label }} <span class="mono">{{ catCount }}</span></p>
+            <p class="kicker">{{ sel.kind === 'world' ? sel.type : catOf(sel).label }} <span class="mono">{{ catCount }}</span></p>
             <button class="ibtn sm" aria-label="Compartilhar" @click="share"><AppIcon name="share" /></button>
             <button class="ibtn sm" aria-label="Fechar" @click="sel = null"><AppIcon name="x" /></button>
           </header>
@@ -263,6 +307,7 @@ useHead({ title: 'Mapa de Leonida · Leonida' })
           <p v-if="sel.kind === 'mission'">Capítulo {{ sel.ref.ch }} · missão {{ sel.ref.n }}. {{ sel.ref.desc }}</p>
           <p v-else-if="sel.kind === 'side'">{{ sel.ref.desc }}</p>
           <p v-else-if="sel.kind === 'pin' && sel.desc">{{ sel.desc }}</p>
+          <p v-else-if="sel.kind === 'world' && sel.desc">{{ sel.desc }}</p>
           <p v-else-if="missionsHere">{{ missionsHere }} missões acontecem aqui.</p>
           <ol v-if="sel.kind === 'cluster'" class="mlist compact card-list">
             <li v-for="mi in sel.ref.list" :key="mi.id" class="mrow" :class="{ done: store.isDone(mi.id) }"><CheckBtn :id="mi.id" /><NuxtLink :to="`/missao/${mi.id}`" class="mrow-main"><span class="mrow-top"><span class="mono n">{{ mi.n }}</span><Duo :chars="mi.chars" /></span><b>{{ mi.name }}</b></NuxtLink></li>
@@ -284,6 +329,7 @@ useHead({ title: 'Mapa de Leonida · Leonida' })
         <p class="kicker">Seus pontos · {{ store.state.pins.length }}</p>
         <div class="btns"><button class="btn sm ghost" @click="exportPins"><AppIcon name="download" /> Exportar</button><label class="btn sm ghost"><AppIcon name="upload" /> Importar JSON<input type="file" accept="application/json,.json" hidden @change="importPins"></label></div>
       </div>
+      <p class="data-credit">Locais do mundo: dados do <a href="https://jeanropke.github.io/GTAVIMap/" target="_blank" rel="noopener">GTAVIMap</a>.</p>
     </BottomSheet>
     <BottomSheet :open="!!draft || !!editing" @close="draft = null; editing = null">
       <PinForm v-if="draft || editing" :key="editing?.id || 'new'" :pin="editing || draft" @done="afterSave" @cancel="draft = null; editing = null" />

@@ -4,6 +4,7 @@ import { TROPHIES, TROPHY_CATS, TIER_LABEL } from '~/data/trophies.js'
 import { COMPLETION, COLLECTIBLES, WORLD_CATEGORIES } from '~/data/completion.js'
 import { CHARACTERS, REGIONS, COUNTIES, CHEATS, CHEAT_NOTE, ACTIVITIES, SIDE_STORIES, SECRETS, SECRET_HINTS, TIPS, FACTS, EDITIONS } from '~/data/world.js'
 import LOCATIONS from '~/data/locations.json'
+import { shallowRef } from 'vue'
 import { store } from '~/composables/useStore'
 
 export const CHAR_NAME: Record<string, string> = { J: 'Jason', L: 'Lucia' }
@@ -87,7 +88,8 @@ export const LOC_CATS: Record<string, { label: string; color: string; glyph: str
   activities: { label: 'Atividades', color: '#e9e2ff', glyph: 'flag', group: 'Explorar' },
   stunts: { label: 'Acrobacias', color: '#ffffff', glyph: 'ramp', group: 'Explorar' },
   racing: { label: 'Corridas', color: '#c7d8ff', glyph: 'checker', group: 'Explorar' },
-  illegal: { label: 'Operações ilegais', color: '#ffd166', glyph: 'pill', group: 'Explorar' }
+  illegal: { label: 'Operações ilegais', color: '#ffd166', glyph: 'pill', group: 'Explorar' },
+  encounters: { label: 'Encontros aleatórios', color: '#ff9f6b', glyph: 'dice', group: 'Explorar' }
 }
 export const CAT_GROUPS = ['Guia', 'Lugares', 'Explorar']
 export const locById = (id: string) => (LOCATIONS as any[]).find((l) => l.id === id)
@@ -117,7 +119,23 @@ export function mapPoints() {
 }
 const decorate = (p: any) => ({ ...p, color: LOC_CATS[p.cat]?.color || '#fff', glyph: LOC_CATS[p.cat]?.glyph || 'pin' })
 // pontos do guia + pontos adicionados pelo usuário (reativo ao progresso salvo)
-export const allPoints = () => [...mapPoints(), ...store.state.pins.map((p) => decorate({ ...p, kind: 'pin', ref: p }))]
+export const allPoints = () => [...mapPoints(), ...(world.value || []), ...store.state.pins.map((p) => decorate({ ...p, kind: 'pin', ref: p }))]
+
+// ---- pontos do mundo (~5 mil): dados do GTAVIMap, carregados sob demanda de /data/world.json
+// formato compacto: types[{k,n,c,col,d?}] e points[[tipo, chave, nome|null, u, v, dica|null, nº]]
+export const world = shallowRef<any[] | null>(null)
+let _world: Promise<void> | null = null
+export function loadWorld() {
+  return (_world ||= fetch('/data/world.json')
+    .then((r) => r.json())
+    .then((d) => {
+      world.value = d.points.map((p: any[]) => {
+        const t = d.types[p[0]]
+        return decorate({ id: `w:${p[1]}`, name: p[2] || `${t.n} nº ${p[6]}`, cat: t.c, u: p[3], v: p[4], desc: p[5] || t.d || '', type: t.n, col: t.col, kind: 'world' })
+      })
+    })
+    .catch(() => { _world = null }))
+}
 export const pointDone = (p: any) => (p.kind === 'cluster' ? p.ref.list.every((m: any) => store.isDone(m.id)) : store.isDone(p.id))
 
 export {

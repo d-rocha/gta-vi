@@ -24,6 +24,14 @@ npm run tiles      # recria os blocos a partir do JPEG original (Python 3 + Pill
 
 Os pontos vêm de `app/data/locations.json` (30 locais conferidos pelos rótulos do mapa, em coordenadas normalizadas u/v, ver `map/docs/leonida/COORDENADAS.md`). Missões e extras são posicionados no local citado e agrupados por cidade.
 
+Os locais do mundo (cerca de 4.900 pontos: colecionáveis, cartas, flamingos, dobrões, saltos, assaltos, cofres, encontros aleatórios, lojas, etc.) ficam em `public/data/world.json` e são carregados quando o mapa abre. Eles vêm do [GTAVIMap](https://jeanropke.github.io/GTAVIMap/), que autoriza o reuso dos dados coletados. Só os dados são usados, sem código, ícones nem imagens do site. As coordenadas do jogo são convertidas para u/v por uma transformação afim, calibrada com os nomes de lugares que aparecem nos dois mapas.
+
+```bash
+python3 scripts/import_gtavimap.py   # baixa e converte de novo (Python 3 + numpy)
+```
+
+Quando o mapa está afastado, esses pontos são desenhados como bolinhas num canvas. De perto, viram ícones, e só os que estão na tela são renderizados.
+
 A pasta `map/` mantém o atlas original (com o modo 3D em Three.js/TresJS), os scripts de geração e a documentação.
 
 ## Estrutura
@@ -37,4 +45,4 @@ A pasta `map/` mantém o atlas original (com o modo 3D em Three.js/TresJS), os s
 
 ## Fontes
 
-Dados reunidos de gtabase.com, gta6-life.com, leonidaverse.com e ldshop.gg. Os resumos dos capítulos 4 e 5 vêm de fonte menos detalhada; há divergências pontuais entre fontes, anotadas nos dados. Guia de fãs, sem afiliação com a Rockstar Games ou a Take-Two Interactive.
+Dados reunidos de gtabase.com, GTAVIMap (locais do mapa), gta6-life.com, leonidaverse.com e ldshop.gg. Os resumos dos capítulos 4 e 5 vêm de fonte menos detalhada; há divergências pontuais entre fontes, anotadas nos dados. Guia de fãs, sem afiliação com a Rockstar Games ou a Take-Two Interactive.

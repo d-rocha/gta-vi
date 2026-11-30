@@ -40,7 +40,7 @@ const trophies = computed(() => TROPHIES.filter(trophyDone).length)
       <section class="block">
         <div class="block-head"><h2 class="display xs">Explore</h2></div>
         <div class="hub">
-          <NuxtLink to="/mapa" class="hub-card hub-map"><AppIcon name="map" /><b>Mapa de Leonida</b><small>{{ mapPoints().length }} pontos · zoom até as ruas</small></NuxtLink>
+          <NuxtLink to="/mapa" class="hub-card hub-map"><AppIcon name="map" /><b>Mapa de Leonida</b><small>Mais de 5 mil pontos · zoom até as ruas</small></NuxtLink>
           <NuxtLink to="/guia" class="hub-card"><AppIcon name="target" /><b>Missões</b><small>{{ MISSIONS.length }} em {{ CHAPTERS.length }} capítulos</small></NuxtLink>
           <NuxtLink to="/colecionaveis" class="hub-card"><AppIcon name="gem" /><b>Colecionáveis</b><small>Cartas, WAiNK, flamingos…</small></NuxtLink>
           <NuxtLink to="/segredos" class="hub-card"><AppIcon name="eye" /><b>Segredos</b><small>{{ SECRET_LIST.length }} mistérios e easter eggs</small></NuxtLink>
