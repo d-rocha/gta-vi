@@ -557,3 +557,12 @@ body[data-route='mapa'] main { padding: 0; }
 .data-credit { font-size: 12px; color: var(--ink-2); margin: 4px 0 0; }
 .data-credit a { color: inherit; text-decoration: underline; }
 .map-panel > * { flex: none; }
+
+/* créditos */
+.credits-note { margin: 4px 0 22px; line-height: 1.55; color: var(--ink-2); }
+.credits-group { margin-bottom: 26px; }
+.credit { padding: 14px 0; border-top: 1px solid var(--line); }
+.credit h3 { margin: 0; font-size: 1rem; }
+.credit h3 a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.credit small { display: block; margin-top: 2px; color: var(--ink-2); }
+.credit p { margin: 6px 0 0; font-size: 0.9rem; line-height: 1.5; color: var(--ink-2); }

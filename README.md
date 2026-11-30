@@ -46,3 +46,5 @@ A pasta `map/` mantém o atlas original (com o modo 3D em Three.js/TresJS), os s
 ## Fontes
 
 Dados reunidos de gtabase.com, GTAVIMap (locais do mapa), gta6-life.com, leonidaverse.com e ldshop.gg. Os resumos dos capítulos 4 e 5 vêm de fonte menos detalhada; há divergências pontuais entre fontes, anotadas nos dados. Guia de fãs, sem afiliação com a Rockstar Games ou a Take-Two Interactive.
+
+Créditos e direitos de cada fonte: [CREDITOS.md](CREDITOS.md) (também na página `/creditos` do app).

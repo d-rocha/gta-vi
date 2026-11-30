@@ -6,7 +6,8 @@ const LINKS = [
   ['/segredos', 'eye', 'Segredos', 'Mistérios, referências, armas e carros raros'],
   ['/codigos', 'pad', 'Códigos', 'Os 61 truques e como liberar cada um'],
   ['/mundo', 'palm', 'Mundo & curiosidades', 'Regiões, personagens, fatos e edições'],
-  ['/progresso', 'chart', 'Progresso 100%', 'Checklist completo, backup e ajustes']
+  ['/progresso', 'chart', 'Progresso 100%', 'Checklist completo, backup e ajustes'],
+  ['/creditos', 'star', 'Créditos e direitos', 'Fontes usadas e direitos de cada uma']
 ]
 useHead({ title: 'Mais · Leonida' })
 </script>
