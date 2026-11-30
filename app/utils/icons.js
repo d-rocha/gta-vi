@@ -49,6 +49,16 @@ export const P = {
   city: '<path d="M3 21V9l5-3v15M8 21V4l6 3v14M14 21V11h7v10M2 21h20"/>',
   island: '<path d="M3 18c3-2 15-2 18 0"/><path d="M12 17c0-4 .4-7 1.5-9"/><path d="M13.5 8c-2-2-5-2-6.5-.5 2 0 4.5.5 6.5.5zM13.5 8c.8-3 3-4.5 5.5-3.8-1.6.8-3.2 2.2-5.5 3.8z"/>',
   heist: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/><circle cx="12" cy="13.5" r="2"/>',
+  hanger: '<path d="M12 7a2 2 0 1 1 2-2c0 1.2-2 1.6-2 3v.5L21 15a1.5 1.5 0 0 1-1 3H4a1.5 1.5 0 0 1-1-3l9-6.5"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>',
+  spray: '<rect x="7" y="9" width="7" height="12" rx="2"/><path d="M9 9V6h3v3M16 5h.01M19 4h.01M18 7h.01M21 6h.01M16 2h.01"/>',
+  ball: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',
+  ramp: '<path d="M3 19h18L21 6z"/><path d="M3 19 21 6"/>',
+  checker: '<path d="M5 21V4h14v10H5"/><path d="M5 4h3.5v3.3H5zM12 4h3.5v3.3H12zM8.5 7.3H12v3.3H8.5zM15.5 7.3H19v3.3h-3.5zM5 10.6h3.5V14H5zM12 10.6h3.5V14H12z" fill="currentColor"/>',
+  pill: '<rect x="3" y="8" width="18" height="8" rx="4" transform="rotate(-35 12 12)"/><path d="m9.5 8.6 4.9 6.9" />',
+  share: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m8.2 10.8 7.6-3.6M8.2 13.2l7.6 3.6"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  fork: '<path d="M7 3v8a3 3 0 0 0 6 0V3M10 3v18M17 3c-1.7 0-3 2-3 5s1.3 4 3 4v9"/>',
   sparkles: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'
 };
 

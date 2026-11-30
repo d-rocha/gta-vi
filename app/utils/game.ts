@@ -60,18 +60,36 @@ export function sections() {
 }
 
 // ---- mapa
-export const LOC_CATS: Record<string, { label: string; color: string; glyph: string }> = {
-  missions: { label: 'Missões', color: '#ff3d8b', glyph: 'target' },
-  heists: { label: 'Golpes', color: '#ffb547', glyph: 'heist' },
-  extras: { label: 'Estranhos & extras', color: '#c7a4ff', glyph: 'users' },
-  city: { label: 'Cidades', color: '#f6e7d2', glyph: 'city' },
-  county: { label: 'Condados', color: '#9be7c4', glyph: 'flag' },
-  island: { label: 'Ilhas', color: '#2ed3c6', glyph: 'island' },
-  nature: { label: 'Natureza', color: '#7fd18b', glyph: 'mountain' },
-  airport: { label: 'Aeroportos', color: '#9ad0ff', glyph: 'plane' },
-  landmark: { label: 'Marcos', color: '#ff6a5c', glyph: 'star' },
-  highway: { label: 'Rodovias', color: '#d9cbb5', glyph: 'road' }
+// Categorias do mapa em três grupos. "Explorar" recebe os pontos que você adicionar ou importar.
+export const LOC_CATS: Record<string, { label: string; color: string; glyph: string; group: string }> = {
+  missions: { label: 'Missões', color: '#ff3d8b', glyph: 'target', group: 'Guia' },
+  heists: { label: 'Golpes', color: '#ffb547', glyph: 'heist', group: 'Guia' },
+  extras: { label: 'Estranhos & extras', color: '#c7a4ff', glyph: 'users', group: 'Guia' },
+  city: { label: 'Cidades', color: '#f6e7d2', glyph: 'city', group: 'Lugares' },
+  county: { label: 'Condados', color: '#9be7c4', glyph: 'flag', group: 'Lugares' },
+  island: { label: 'Ilhas', color: '#2ed3c6', glyph: 'island', group: 'Lugares' },
+  nature: { label: 'Natureza', color: '#7fd18b', glyph: 'mountain', group: 'Lugares' },
+  airport: { label: 'Aeroportos', color: '#9ad0ff', glyph: 'plane', group: 'Lugares' },
+  landmark: { label: 'Marcos', color: '#ff6a5c', glyph: 'star', group: 'Lugares' },
+  highway: { label: 'Rodovias', color: '#d9cbb5', glyph: 'road', group: 'Lugares' },
+  secrets: { label: 'Segredos', color: '#ffd166', glyph: 'sparkles', group: 'Explorar' },
+  poi: { label: 'Pontos de interesse', color: '#f6e7d2', glyph: 'search', group: 'Explorar' },
+  robberies: { label: 'Assaltos', color: '#7be495', glyph: 'heist', group: 'Explorar' },
+  vehicles: { label: 'Veículos', color: '#ffffff', glyph: 'car', group: 'Explorar' },
+  style: { label: 'Estilo', color: '#ffc6e0', glyph: 'hanger', group: 'Explorar' },
+  food: { label: 'Comida & bebida', color: '#ffe3b0', glyph: 'fork', group: 'Explorar' },
+  waink: { label: 'Fotos WAiNK', color: '#ffffff', glyph: 'camera', group: 'Explorar' },
+  streetart: { label: 'Arte de rua', color: '#c7d8ff', glyph: 'spray', group: 'Explorar' },
+  exploration: { label: 'Exploração', color: '#e9e2ff', glyph: 'compass', group: 'Explorar' },
+  treasures: { label: 'Tesouros do Kenton', color: '#c7a4ff', glyph: 'gem', group: 'Explorar' },
+  cards: { label: 'Collectible Cards', color: '#ffc94d', glyph: 'card', group: 'Explorar' },
+  sports: { label: 'Esportes', color: '#ffffff', glyph: 'ball', group: 'Explorar' },
+  activities: { label: 'Atividades', color: '#e9e2ff', glyph: 'flag', group: 'Explorar' },
+  stunts: { label: 'Acrobacias', color: '#ffffff', glyph: 'ramp', group: 'Explorar' },
+  racing: { label: 'Corridas', color: '#c7d8ff', glyph: 'checker', group: 'Explorar' },
+  illegal: { label: 'Operações ilegais', color: '#ffd166', glyph: 'pill', group: 'Explorar' }
 }
+export const CAT_GROUPS = ['Guia', 'Lugares', 'Explorar']
 export const locById = (id: string) => (LOCATIONS as any[]).find((l) => l.id === id)
 
 let _pts: any[] | null = null
@@ -94,9 +112,12 @@ export function mapPoints() {
   const heists = MISSIONS.filter((m: any) => m.loc && m.heist).map((m: any) => ({ id: m.id, name: m.name, cat: 'heists', ...around(m.loc, next(m.loc)), kind: 'mission', ref: m }))
   const missions = [...clusters, ...heists]
   const extras = SIDE_STORIES.filter((s: any) => s.loc).map((s: any) => ({ id: `side:${s.id}`, name: s.name, cat: 'extras', ...around(s.loc, next(s.loc)), kind: 'side', ref: s }))
-  _pts = [...base, ...missions, ...extras].map((p) => ({ ...p, color: LOC_CATS[p.cat]?.color || '#fff', glyph: LOC_CATS[p.cat]?.glyph || 'pin' }))
+  _pts = [...base, ...missions, ...extras].map(decorate)
   return _pts
 }
+const decorate = (p: any) => ({ ...p, color: LOC_CATS[p.cat]?.color || '#fff', glyph: LOC_CATS[p.cat]?.glyph || 'pin' })
+// pontos do guia + pontos adicionados pelo usuário (reativo ao progresso salvo)
+export const allPoints = () => [...mapPoints(), ...store.state.pins.map((p) => decorate({ ...p, kind: 'pin', ref: p }))]
 export const pointDone = (p: any) => (p.kind === 'cluster' ? p.ref.list.every((m: any) => store.isDone(m.id)) : store.isDone(p.id))
 
 export {

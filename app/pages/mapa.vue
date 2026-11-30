@@ -4,44 +4,53 @@ import META from '~/../public/tiles/leonida/meta.json'
 import { P } from '~/utils/icons.js'
 
 const route = useRoute()
-const all = mapPoints()
+const { toast } = useUi()
+const all = computed(() => allPoints())
 const cats = Object.keys(LOC_CATS)
-const PRESETS: [string, string, string, string[]][] = [
-  ['tudo', 'Tudo', 'layers', cats],
-  ['missoes', 'Missões', 'target', ['missions', 'heists']],
-  ['extras', 'Extras', 'users', ['extras']],
-  ['lugares', 'Lugares', 'city', ['city', 'island', 'airport', 'landmark']],
-  ['natureza', 'Natureza', 'mountain', ['nature', 'county']],
-  ['rodovias', 'Rodovias', 'road', ['highway']]
-]
-const active = ref(new Set<string>(store.pref('mapCats') || cats.filter((c) => c !== 'highway' && c !== 'county')))
-const hideFound = computed({ get: () => store.state.prefs.mapHideFound, set: (v: boolean) => store.setPref('mapHideFound', v) })
-const presetOf = computed(() => PRESETS.find(([, , , c]) => c.length === active.value.size && c.every((x) => active.value.has(x)))?.[0])
-const visible = computed(() => all.filter((p: any) => active.value.has(p.cat) && (!hideFound.value || !pointDone(p))))
-const found = computed(() => all.filter((p: any) => active.value.has(p.cat) && pointDone(p)).length)
-const inCats = computed(() => all.filter((p: any) => active.value.has(p.cat)).length)
-function setPreset(c: string[]) { active.value = new Set(c); store.setPref('mapCats', [...active.value]); sel.value = null }
-function toggleCat(c: string) { const s = new Set(active.value); s.has(c) ? s.delete(c) : s.add(c); active.value = s; store.setPref('mapCats', [...s]) }
+const DEFAULT_CATS = cats.filter((c) => c !== 'highway' && c !== 'county')
+const active = ref(new Set<string>(store.pref('mapCats') || DEFAULT_CATS))
+const hideFound = computed(() => store.state.prefs.mapHideFound)
+const visible = computed(() => all.value.filter((p: any) => active.value.has(p.cat) && (!hideFound.value || !pointDone(p))))
+const inCats = computed(() => all.value.filter((p: any) => active.value.has(p.cat)))
+const found = computed(() => inCats.value.filter(pointDone).length)
+const persist = () => store.setPref('mapCats', [...active.value])
+// primeiro toque isola a categoria; os seguintes somam ou removem
+function toggleCat(c: string) {
+  const isAll = active.value.size >= DEFAULT_CATS.length
+  let s = new Set(active.value)
+  if (isAll) s = new Set([c])
+  else if (s.has(c)) { s.delete(c); if (!s.size) s = new Set(DEFAULT_CATS) }
+  else s.add(c)
+  active.value = s
+  persist()
+  sel.value = null
+}
+function showAll() { active.value = new Set(cats); persist() }
 
+// ---- Leaflet
 const el = ref<HTMLElement>()
 const map = shallowRef<any>(null)
 let L: any = null
 let layer: any = null
 const markers = new Map<string, any>()
 const sel = ref<any>(null)
+const far = ref(true)
 const MZ = META.maxNativeZoom
 const ll = (u: number, v: number) => map.value.unproject([u * META.width, v * META.height], MZ)
+const uv = (latlng: any) => { const pt = map.value.project(latlng, MZ); return { u: pt.x / META.width, v: pt.y / META.height } }
 
-function icon(p: any, i = 0) {
+function icon(p: any, i = -1) {
   const done = pointDone(p)
+  const cls = ['pin', `k-${p.kind}`, done ? 'done' : '', sel.value?.id === p.id ? 'sel' : ''].join(' ')
+  const badge = p.kind === 'cluster' ? `<em>${p.ref.list.filter((m: any) => !store.isDone(m.id)).length || '✓'}</em>` : done ? '<i></i>' : ''
   return L.divIcon({
-    className: '',
-    iconSize: [34, 34],
-    iconAnchor: [17, 17],
-    html: `<span class="pin${done ? ' done' : ''}${sel.value?.id === p.id ? ' sel' : ''}${p.kind === 'cluster' ? ' cluster' : ''}" style="--c:${p.color};--d:${Math.min(i, 40) * 14}ms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${(P as any)[p.glyph] || ''}</svg>${p.kind === 'cluster' ? `<em>${p.ref.list.filter((m: any) => !store.isDone(m.id)).length || '✓'}</em>` : done ? '<i></i>' : ''}</span>`
+    className: 'pin-wrap',
+    iconSize: [36, 36],
+    iconAnchor: [18, 18],
+    html: `<span class="${cls}" style="--c:${p.color};--d:${i < 0 ? 0 : Math.min(i, 60) * 8}ms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${(P as any)[p.glyph] || ''}</svg>${badge}</span>`
   })
 }
-// render incremental: só os novos entram animados
+// render incremental: novos marcadores entram animados; os existentes só atualizam o estado
 function render() {
   if (!map.value) return
   const keep = new Set(visible.value.map((p: any) => p.id))
@@ -49,119 +58,236 @@ function render() {
   let i = 0
   for (const p of visible.value) {
     const mk = markers.get(p.id)
-    if (mk) { mk.setIcon(icon(p, -1)); continue }
+    if (mk) { mk.setLatLng(ll(p.u, p.v)); mk.setIcon(icon(p)); continue }
     const m = L.marker(ll(p.u, p.v), { icon: icon(p, i++), keyboard: true, title: p.name, riseOnHover: true })
-    m.on('click', () => select(p))
+    m.on('click', (e: any) => {
+      L.DomEvent.stopPropagation(e)
+      // no modo de adicionar, tocar num pino também posiciona o ponto novo ali
+      if (addMode.value) { draft.value = uv(e.latlng); addMode.value = false; return }
+      select(p)
+    })
     m.addTo(layer)
     markers.set(p.id, m)
   }
+  placeCard()
 }
 function select(p: any, fly = false) {
+  panned = false
   const prev = sel.value
   sel.value = p
-  if (prev && markers.get(prev.id)) markers.get(prev.id).setIcon(icon(prev, -1))
-  if (p && markers.get(p.id)) markers.get(p.id).setIcon(icon(p, -1))
+  if (prev) markers.get(prev.id)?.setIcon(icon(prev))
+  if (p) markers.get(p.id)?.setIcon(icon(p))
   if (p && fly) map.value.flyTo(ll(p.u, p.v), Math.max(map.value.getZoom(), 4), { duration: 0.9 })
+  nextTick(placeCard)
 }
+
+// ---- card preso ao pino (acima dele; abaixo se não couber)
+const card = ref<HTMLElement>()
+const cardPos = ref({ x: 0, y: 0, below: false, arrow: 0 })
+let panned = false
+function placeCard() {
+  if (!sel.value || !map.value || !card.value) return
+  const pt = map.value.latLngToContainerPoint(ll(sel.value.u, sel.value.v))
+  const W = el.value!.clientWidth
+  const w = card.value.offsetWidth
+  const h = card.value.offsetHeight
+  const H = el.value!.clientHeight
+  const x = Math.min(Math.max(pt.x - w / 2, 12), W - w - 12)
+  const top = 116
+  const bottom = H - (W >= 1024 ? 24 : 150)
+  const fitsAbove = pt.y - h - 26 >= top
+  const fitsBelow = pt.y + 28 + h <= bottom
+  if (!fitsAbove && !fitsBelow && !panned) {
+    // desliza o mapa (uma vez por seleção) para o pino descer e o card caber acima dele
+    panned = true
+    map.value.panBy([0, -(top + h + 26 - pt.y)], { animate: true, duration: 0.35 })
+    return
+  }
+  const below = !fitsAbove
+  cardPos.value = { x, y: below ? pt.y + 28 : pt.y - h - 26, below, arrow: Math.min(Math.max(pt.x - x, 20), w - 20) }
+}
+
+// ---- adicionar ponto
+const addMode = ref(false)
+const draft = ref<any>(null)
+function startAdd() { addMode.value = !addMode.value; sel.value = null; if (addMode.value) toast('Toque no mapa onde fica o ponto') }
 
 onMounted(async () => {
   L = (await import('leaflet')).default
   const m = L.map(el.value, { crs: L.CRS.Simple, minZoom: 0, maxZoom: 7, zoomControl: false, attributionControl: false, zoomSnap: 0.25, wheelPxPerZoomLevel: 90, maxBoundsViscosity: 0.9 })
   map.value = m
-  const sw = m.unproject([0, META.height], MZ)
-  const ne = m.unproject([META.width, 0], MZ)
-  const bounds = L.latLngBounds(sw, ne)
+  const bounds = L.latLngBounds(m.unproject([0, META.height], MZ), m.unproject([META.width, 0], MZ))
   L.tileLayer('/tiles/leonida/{z}/{x}/{y}.webp', { tileSize: 256, noWrap: true, bounds, maxNativeZoom: MZ, minNativeZoom: 0, keepBuffer: 4 }).addTo(m)
   m.setMaxBounds(bounds.pad(0.25))
   m.fitBounds(bounds, { padding: [10, 10] })
   m.setMinZoom(m.getZoom() - 0.5)
   layer = L.layerGroup().addTo(m)
+  // pontos pequenos de longe, ícones de perto
+  const zoomClass = () => (far.value = m.getZoom() < 3)
+  zoomClass()
+  m.on('zoomend', zoomClass)
+  m.on('move zoom', placeCard)
+  m.on('click', (e: any) => {
+    if (addMode.value) { draft.value = uv(e.latlng); addMode.value = false; return }
+    sel.value = null
+  })
   render()
-  m.on('click', () => (sel.value = null))
   focusFromQuery()
 })
 onBeforeUnmount(() => map.value?.remove())
 watch([visible, () => JSON.stringify(store.state.done)], render)
-watch(sel, (p, old) => { if (!p && old && markers.get(old.id)) markers.get(old.id).setIcon(icon(old, -1)) })
+watch(sel, (p, old) => { if (!p && old) markers.get(old.id)?.setIcon(icon(old)) })
 
 function focusFromQuery() {
   const want = String(route.query.p || '')
-  // missão comum: abre o marcador do local onde ela acontece
-  const m = !want.includes(':') ? missionById(want) as any : null
-  const p = all.find((x: any) => x.id === want) || (m?.loc ? all.find((x: any) => x.id === `ms:${m.loc}`) : null)
+  const mi = !want.includes(':') ? (missionById(want) as any) : null
+  const p = all.value.find((x: any) => x.id === want) || (mi?.loc ? all.value.find((x: any) => x.id === `ms:${mi.loc}`) : null)
   if (!p) return
-  if (!active.value.has(p.cat)) { active.value = new Set([...active.value, p.cat]); store.setPref('mapCats', [...active.value]) }
+  if (!active.value.has(p.cat)) { active.value = new Set([...active.value, p.cat]); persist() }
   nextTick(() => { render(); select(p, true) })
 }
 watch(() => route.query.p, focusFromQuery)
 
+// ---- busca
 const q = ref('')
-const results = computed(() => { const v = norm(q.value.trim()); return v ? all.filter((p: any) => norm(p.name).includes(v)).slice(0, 8) : [] })
+const results = computed(() => { const v = norm(q.value.trim()); return v ? all.value.filter((p: any) => norm(`${p.name} ${p.desc || ''}`).includes(v)).slice(0, 8) : [] })
 function go(p: any) {
-  if (!active.value.has(p.cat)) toggleCat(p.cat)
+  if (!active.value.has(p.cat)) { active.value = new Set([...active.value, p.cat]); persist() }
   q.value = ''
   ;(document.activeElement as HTMLElement)?.blur()
   nextTick(() => { render(); select(p, true) })
 }
-const layersOpen = ref(false)
+
+// ---- card: detalhes, compartilhar, editar
+const catOf = (p: any) => LOC_CATS[p.cat]
+const catCount = computed(() => { if (!sel.value) return ''; const l = all.value.filter((x: any) => x.cat === sel.value.cat); return `${l.filter(pointDone).length} de ${l.length}` })
 const detailTo = computed(() => { const p = sel.value; return !p ? '' : p.kind === 'mission' ? `/missao/${p.id}` : p.kind === 'side' ? '/estranhos' : '' })
-const missionsHere = computed(() => (sel.value?.kind === 'loc' ? MISSIONS.filter((m: any) => m.loc === sel.value.ref.id) : []))
+const missionsHere = computed(() => (sel.value?.kind === 'loc' ? MISSIONS.filter((m: any) => m.loc === sel.value.ref.id).length : 0))
+const editing = ref<any>(null)
+async function share() {
+  const url = `${location.origin}/mapa?p=${encodeURIComponent(sel.value.id)}`
+  try {
+    if (navigator.share) await navigator.share({ title: sel.value.name, text: `${sel.value.name} · Leonida`, url })
+    else { await navigator.clipboard.writeText(url); toast('Link copiado') }
+  } catch { /* compartilhamento cancelado */ }
+}
+function removePin() {
+  if (!confirm(`Apagar o ponto "${sel.value.name}"?`)) return
+  store.removePin(sel.value.id)
+  sel.value = null
+  toast('Ponto apagado')
+}
+function afterSave(id: string) {
+  draft.value = null
+  editing.value = null
+  toast('Ponto salvo')
+  nextTick(() => { const p = all.value.find((x: any) => x.id === id); if (p) { if (!active.value.has(p.cat)) { active.value = new Set([...active.value, p.cat]); persist() } nextTick(() => { render(); select(p) }) } })
+}
+
+// ---- importar / exportar seus pontos (JSON)
+function exportPins() {
+  const blob = new Blob([JSON.stringify(store.state.pins.map(({ img, ...p }) => p), null, 2)], { type: 'application/json' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = 'leonida-pontos.json'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+async function importPins(e: Event) {
+  const f = (e.target as HTMLInputElement).files?.[0]
+  if (!f) return
+  try {
+    const raw = JSON.parse(await f.text())
+    const list = (Array.isArray(raw) ? raw : raw.pins || []).map((p: any, i: number) => ({
+      id: p.id && String(p.id).startsWith('pin:') ? p.id : `pin:imp-${Date.now().toString(36)}-${i}`,
+      name: String(p.name || 'Sem nome').slice(0, 80),
+      cat: LOC_CATS[p.cat] ? p.cat : 'poi',
+      // aceita u/v normalizados ou x/y em pixels do mapa original (11738 × 16384)
+      u: p.u ?? (p.x != null ? p.x / META.sourceWidth : NaN),
+      v: p.v ?? (p.y != null ? p.y / META.sourceHeight : NaN),
+      desc: p.desc ? String(p.desc).slice(0, 400) : undefined
+    })).filter((p: any) => p.u >= 0 && p.u <= 1 && p.v >= 0 && p.v <= 1)
+    const known = new Set(store.state.pins.map((p) => p.id))
+    store.addPins(list.filter((p: any) => !known.has(p.id)))
+    toast(`${list.length} pontos importados`)
+  } catch {
+    toast('Arquivo inválido: use um JSON com name, cat e u/v (ou x/y)')
+  }
+  ;(e.target as HTMLInputElement).value = ''
+}
+const panelOpen = ref(false)
 useHead({ title: 'Mapa de Leonida · Leonida' })
 </script>
 
 <template>
-  <section class="mapview">
-    <div ref="el" class="leaf" />
-    <div class="map-top">
-      <Search v-model="q" placeholder="Buscar um lugar em Leonida…" />
-      <button class="ibtn glass" aria-label="Camadas do mapa" @click="layersOpen = true"><AppIcon name="layers" /></button>
-    </div>
-    <div class="map-chips">
-      <button v-for="[k, l, ic, c] in PRESETS" :key="k" class="chip glass" :class="{ on: presetOf === k }" @click="setPreset(c)"><AppIcon :name="ic" />{{ l }}</button>
-    </div>
-    <Transition name="fade">
-      <ul v-if="q.trim()" class="map-results glass">
-        <li v-for="p in results" :key="p.id"><button @click="go(p)"><span class="dot" :style="{ background: p.color }" /><b>{{ p.name }}</b><small>{{ LOC_CATS[p.cat].label }}</small></button></li>
-        <li v-if="!results.length" class="empty">Nenhum lugar com esse nome.</li>
-      </ul>
-    </Transition>
-    <div class="map-zoom glass">
-      <button aria-label="Aproximar" @click="map?.zoomIn(1)"><AppIcon name="plus" /></button>
-      <button aria-label="Afastar" @click="map?.zoomOut(1)"><AppIcon name="minus" /></button>
-    </div>
-    <div class="map-count glass mono">{{ found }}/{{ inCats }} visitados</div>
-    <p class="map-credit">Mapa oficial de Leonida</p>
+  <section class="mapview" :class="{ adding: addMode }">
+    <aside class="map-panel">
+      <Search v-model="q" placeholder="Buscar um lugar…" />
+      <MapCategories :active="active" :points="all" @toggle="toggleCat" @all="showAll" />
+      <div class="pin-io">
+        <p class="kicker">Seus pontos · {{ store.state.pins.length }}</p>
+        <div class="btns"><button class="btn sm ghost" @click="exportPins"><AppIcon name="download" /> Exportar</button><label class="btn sm ghost"><AppIcon name="upload" /> Importar JSON<input type="file" accept="application/json,.json" hidden @change="importPins"></label></div>
+      </div>
+    </aside>
 
-    <Transition name="pop">
-      <div v-if="sel" :key="sel.id" class="map-card glass">
-        <button class="ibtn x" aria-label="Fechar" @click="sel = null"><AppIcon name="x" /></button>
-        <p class="kicker"><span class="dot" :style="{ background: sel.color }" />{{ LOC_CATS[sel.cat].label }}</p>
-        <h2 class="display xs">{{ sel.kind === 'cluster' ? `${sel.ref.list.length} missões` : sel.name }}</h2>
-        <p v-if="sel.kind === 'cluster'" class="kicker">Missões em {{ sel.name }}</p>
-        <p v-else-if="sel.kind === 'mission'">Capítulo {{ sel.ref.ch }} · missão {{ sel.ref.n }}. {{ sel.ref.desc }}</p>
-        <p v-else-if="sel.kind === 'side'">{{ sel.ref.desc }}</p>
-        <p v-else-if="missionsHere.length" class="small">{{ missionsHere.length }} missões acontecem aqui.</p>
-        <template v-if="sel.kind === 'cluster'">
-          <p class="small">{{ sel.ref.list.filter((m: any) => store.isDone(m.id)).length }} de {{ sel.ref.list.length }} missões concluídas aqui.</p>
-          <ol class="mlist compact card-list">
+    <!-- a classe de zoom fica no pai: o Leaflet controla as classes do próprio elemento do mapa -->
+    <div class="map-stage" :class="{ far }">
+      <div ref="el" class="leaf" />
+      <div class="map-top">
+        <Search v-model="q" placeholder="Buscar um lugar em Leonida…" />
+        <button class="ibtn glass" aria-label="Categorias e camadas" @click="panelOpen = true"><AppIcon name="layers" /></button>
+      </div>
+      <Transition name="fade">
+        <ul v-if="q.trim()" class="map-results glass">
+          <li v-for="p in results" :key="p.id"><button @click="go(p)"><span class="dot" :style="{ background: p.color }" /><b>{{ p.name }}</b><small>{{ catOf(p).label }}</small></button></li>
+          <li v-if="!results.length" class="empty">Nenhum lugar com esse nome.</li>
+        </ul>
+      </Transition>
+      <div class="map-zoom glass">
+        <button aria-label="Aproximar" @click="map?.zoomIn(1)"><AppIcon name="plus" /></button>
+        <button aria-label="Afastar" @click="map?.zoomOut(1)"><AppIcon name="minus" /></button>
+      </div>
+      <button class="map-add glass" :class="{ on: addMode }" :aria-pressed="addMode" @click="startAdd"><AppIcon :name="addMode ? 'x' : 'pin'" /><span>{{ addMode ? 'Cancelar' : 'Adicionar ponto' }}</span></button>
+      <div class="map-count glass"><span class="ring-ic" /><b class="mono">{{ found }} / {{ inCats.length }}</b> encontrados</div>
+
+      <Transition name="pop">
+        <div v-if="sel" :key="sel.id" ref="card" class="pincard" :class="{ below: cardPos.below }" :style="{ left: cardPos.x + 'px', top: cardPos.y + 'px', '--ax': cardPos.arrow + 'px' }" @click.stop>
+          <header>
+            <span class="pincard-ic" :style="{ '--c': sel.color }"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" v-html="(P as any)[sel.glyph]" /></span>
+            <p class="kicker">{{ catOf(sel).label }} <span class="mono">{{ catCount }}</span></p>
+            <button class="ibtn sm" aria-label="Compartilhar" @click="share"><AppIcon name="share" /></button>
+            <button class="ibtn sm" aria-label="Fechar" @click="sel = null"><AppIcon name="x" /></button>
+          </header>
+          <h2 class="display xs">{{ sel.kind === 'cluster' ? `${sel.ref.list.length} missões em ${sel.name}` : sel.name }}</h2>
+          <img v-if="sel.img" :src="sel.img" :alt="sel.name" class="pincard-img">
+          <p v-if="sel.kind === 'mission'">Capítulo {{ sel.ref.ch }} · missão {{ sel.ref.n }}. {{ sel.ref.desc }}</p>
+          <p v-else-if="sel.kind === 'side'">{{ sel.ref.desc }}</p>
+          <p v-else-if="sel.kind === 'pin' && sel.desc">{{ sel.desc }}</p>
+          <p v-else-if="missionsHere">{{ missionsHere }} missões acontecem aqui.</p>
+          <ol v-if="sel.kind === 'cluster'" class="mlist compact card-list">
             <li v-for="mi in sel.ref.list" :key="mi.id" class="mrow" :class="{ done: store.isDone(mi.id) }"><CheckBtn :id="mi.id" /><NuxtLink :to="`/missao/${mi.id}`" class="mrow-main"><span class="mrow-top"><span class="mono n">{{ mi.n }}</span><Duo :chars="mi.chars" /></span><b>{{ mi.name }}</b></NuxtLink></li>
           </ol>
-        </template>
-        <label v-else class="pillcheck"><CheckBtn :id="sel.id" :label="sel.kind === 'loc' ? 'Visitado' : 'Concluída'" /><span>{{ sel.kind === 'loc' ? 'Visitado' : 'Concluída' }}</span></label>
-        <NuxtLink v-if="detailTo" :to="detailTo" class="link">Abrir no guia <AppIcon name="chevron" /></NuxtLink>
-      </div>
-    </Transition>
+          <label v-else class="found"><CheckBtn :id="sel.id" label="Encontrado" /><span>{{ sel.kind === 'mission' ? 'Concluída' : 'Encontrado' }}</span></label>
+          <footer v-if="detailTo || sel.kind === 'pin'">
+            <NuxtLink v-if="detailTo" :to="detailTo" class="link">Abrir no guia <AppIcon name="chevron" /></NuxtLink>
+            <template v-if="sel.kind === 'pin'"><button class="link" @click="editing = sel.ref"><AppIcon name="edit" /> Editar</button><button class="link danger" @click="removePin"><AppIcon name="trash" /> Apagar</button></template>
+          </footer>
+        </div>
+      </Transition>
+    </div>
 
-    <BottomSheet :open="layersOpen" @close="layersOpen = false">
-      <p class="kicker">Mapa de Leonida</p>
-      <h2 class="display xs">Camadas</h2>
-      <div class="chips"><Toggle v-model="hideFound" label="Ocultar visitados" /></div>
-      <div class="layers">
-        <button v-for="c in cats" :key="c" class="layer" :class="{ on: active.has(c) }" :style="{ '--c': LOC_CATS[c].color }" @click="toggleCat(c)">
-          <span class="dot" /><b>{{ LOC_CATS[c].label }}</b><small class="mono">{{ all.filter((p: any) => p.cat === c).length }}</small>
-        </button>
+    <!-- os painéis ficam no body: o mapa cria uma camada própria que os esconderia sob as abas -->
+    <Teleport to="body">
+    <BottomSheet :open="panelOpen" @close="panelOpen = false">
+      <MapCategories :active="active" :points="all" @toggle="toggleCat" @all="showAll" />
+      <div class="pin-io">
+        <p class="kicker">Seus pontos · {{ store.state.pins.length }}</p>
+        <div class="btns"><button class="btn sm ghost" @click="exportPins"><AppIcon name="download" /> Exportar</button><label class="btn sm ghost"><AppIcon name="upload" /> Importar JSON<input type="file" accept="application/json,.json" hidden @change="importPins"></label></div>
       </div>
-      <p class="source">Os segredos e colecionáveis ainda não têm posições verificadas, por isso não aparecem como pinos.</p>
     </BottomSheet>
+    <BottomSheet :open="!!draft || !!editing" @close="draft = null; editing = null">
+      <PinForm v-if="draft || editing" :key="editing?.id || 'new'" :pin="editing || draft" @done="afterSave" @cancel="draft = null; editing = null" />
+    </BottomSheet>
+    </Teleport>
   </section>
 </template>

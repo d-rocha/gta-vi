@@ -13,7 +13,9 @@ type Prefs = {
   eggTypes: string[] | null
   collectGroups: string[] | null
 }
+export type Pin = { id: string; name: string; cat: string; u: number; v: number; desc?: string; img?: string }
 type State = {
+  pins: Pin[]
   done: Record<string, number>
   counts: Record<string, number>
   fav: Record<string, number>
@@ -21,6 +23,7 @@ type State = {
 }
 
 const DEFAULT = (): State => ({
+  pins: [],
   done: {},
   counts: {},
   fav: {},
@@ -51,6 +54,7 @@ function save() {
 }
 
 function replace(next: State) {
+  state.pins = next.pins || []
   state.done = next.done
   state.counts = next.counts
   state.fav = next.fav
@@ -77,6 +81,22 @@ export const store = {
   toggleFav(id: string) {
     if (state.fav[id]) delete state.fav[id]
     else state.fav[id] = 1
+    save()
+  },
+  // pontos adicionados pelo usuário no mapa
+  savePin(pin: Pin) {
+    const i = state.pins.findIndex((p) => p.id === pin.id)
+    if (i >= 0) state.pins[i] = pin
+    else state.pins.push(pin)
+    save()
+  },
+  removePin(id: string) {
+    state.pins = state.pins.filter((p) => p.id !== id)
+    delete state.done[id]
+    save()
+  },
+  addPins(list: Pin[]) {
+    for (const p of list) state.pins.push(p)
     save()
   },
   pref: <K extends keyof Prefs>(k: K): Prefs[K] => state.prefs[k],
