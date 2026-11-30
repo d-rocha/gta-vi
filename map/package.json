@@ -1,0 +1,33 @@
+{
+  "name": "leonida-atlas",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
+  },
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "preview": "nuxt preview",
+    "test": "node --experimental-strip-types --test tests/unit/*.test.ts",
+    "typecheck": "nuxt prepare && vue-tsc --noEmit -p .nuxt/tsconfig.app.json"
+  },
+  "dependencies": {
+    "@tresjs/core": "5.12.0",
+    "nuxt": "4.7.1",
+    "three": "^0.183.0",
+    "vue": "^3.5.17",
+    "vue-router": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.183.0",
+    "typescript": "~5.9.3",
+    "vue-tsc": "3.3.14"
+  },
+  "overrides": {
+    "readdir-glob": {
+      "minimatch": "11.0.1"
+    }
+  }
+}

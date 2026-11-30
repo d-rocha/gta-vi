@@ -1,0 +1,147 @@
+{
+  "browser": "150.0.7871.187",
+  "software_gl_requested": false,
+  "viewports": [
+    {
+      "size": [
+        1440,
+        900
+      ],
+      "fallback": false,
+      "first_map_ms": 240
+    },
+    {
+      "size": [
+        1920,
+        1080
+      ],
+      "fallback": false,
+      "first_map_ms": 237
+    },
+    {
+      "size": [
+        1440,
+        900
+      ],
+      "fallback": false,
+      "first_map_ms": 237,
+      "orbit": {
+        "duration_ms": 1800,
+        "intervals": 216,
+        "mean_raf_hz": 120,
+        "rendered_intervals": 215,
+        "submitted_fps": 119.4,
+        "p95_interval_ms": 8.4
+      }
+    },
+    {
+      "size": [
+        1280,
+        720
+      ],
+      "fallback": false,
+      "first_map_ms": 235
+    },
+    {
+      "size": [
+        768,
+        1024
+      ],
+      "fallback": false,
+      "first_map_ms": 207
+    },
+    {
+      "size": [
+        390,
+        844
+      ],
+      "fallback": false,
+      "first_map_ms": 166,
+      "orbit": {
+        "duration_ms": 1800,
+        "intervals": 216,
+        "mean_raf_hz": 120,
+        "rendered_intervals": 215,
+        "submitted_fps": 119.4,
+        "p95_interval_ms": 8.5
+      }
+    },
+    {
+      "size": [
+        360,
+        800
+      ],
+      "fallback": false,
+      "first_map_ms": 179
+    },
+    {
+      "size": [
+        390,
+        844
+      ],
+      "fallback": true,
+      "first_map_ms": 153
+    }
+  ],
+  "passed": [
+    "Zoom, arrasto 2D, reset, busca, categorias preenchida e vazia, seleção em lista e pin, visitados persistidos, exibição de marcadores",
+    "Órbita 3D, pin no alvo antes e depois de girar, norte, pan por teclado, ortográfica, cinema, retorno 2D e tela cheia",
+    "Perda real de contexto WebGL e recuperação no modo 2D",
+    "2D, 3D e layout 1920x1080",
+    "2D, 3D e layout 1440x900",
+    "2D, 3D e layout 1280x720",
+    "2D, 3D e layout 768x1024",
+    "2D, 3D e layout 390x844",
+    "2D, 3D e layout 360x800",
+    "Fallback com WebGL indisponível e gesto de pinça emulado no mapa 2D"
+  ],
+  "screenshots": [
+    "1920x1080-2d.jpg",
+    "1920x1080-filtros.jpg",
+    "1920x1080-marcadores.jpg",
+    "1920x1080-3d.jpg",
+    "1920x1080-relevo-minimo.jpg",
+    "1920x1080-relevo-medio.jpg",
+    "1920x1080-relevo-maximo.jpg",
+    "1440x900-2d.jpg",
+    "1440x900-filtros.jpg",
+    "1440x900-marcadores.jpg",
+    "1440x900-3d.jpg",
+    "1440x900-relevo-minimo.jpg",
+    "1440x900-relevo-medio.jpg",
+    "1440x900-relevo-maximo.jpg",
+    "1280x720-2d.jpg",
+    "1280x720-filtros.jpg",
+    "1280x720-marcadores.jpg",
+    "1280x720-3d.jpg",
+    "1280x720-relevo-minimo.jpg",
+    "1280x720-relevo-medio.jpg",
+    "1280x720-relevo-maximo.jpg",
+    "768x1024-2d.jpg",
+    "768x1024-filtros.jpg",
+    "768x1024-marcadores.jpg",
+    "768x1024-3d.jpg",
+    "768x1024-relevo-minimo.jpg",
+    "768x1024-relevo-medio.jpg",
+    "768x1024-relevo-maximo.jpg",
+    "390x844-2d.jpg",
+    "390x844-filtros.jpg",
+    "390x844-marcadores.jpg",
+    "390x844-3d.jpg",
+    "390x844-relevo-minimo.jpg",
+    "390x844-relevo-medio.jpg",
+    "390x844-relevo-maximo.jpg",
+    "360x800-2d.jpg",
+    "360x800-filtros.jpg",
+    "360x800-marcadores.jpg",
+    "360x800-3d.jpg",
+    "360x800-relevo-minimo.jpg",
+    "360x800-relevo-medio.jpg",
+    "360x800-relevo-maximo.jpg",
+    "390x844-fallback.jpg"
+  ],
+  "console_errors": [],
+  "page_errors": [],
+  "checks": [],
+  "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x000046A6) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+}

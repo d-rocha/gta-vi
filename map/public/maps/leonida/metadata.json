@@ -1,0 +1,20 @@
+{
+  "width": 11738,
+  "height": 16384,
+  "sha256": "f299b854c50cf6285d5407fbe3f02bc2532b28825f7dc0bb2bde8fcc7b2eeff5",
+  "icc": "none",
+  "textureSize": [
+    2934,
+    4096
+  ],
+  "maskSize": [
+    734,
+    1024
+  ],
+  "elevation": "normalized artistic estimate",
+  "psnrDb": 33.591,
+  "rgbRmse": 5.3331,
+  "coordinateOrigin": "top-left",
+  "sourceFile": "GTA6-Leonida-Official-Map-HD.jpg",
+  "inlandWaterMethod": "enclosed water and Lake Leonida; tidal and connected channels approximate"
+}

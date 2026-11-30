@@ -1,0 +1,35 @@
+{
+  "source_sha256": "f299b854c50cf6285d5407fbe3f02bc2532b28825f7dc0bb2bde8fcc7b2eeff5",
+  "textures": {
+    "texture.webp": {
+      "size": [
+        2934,
+        4096
+      ],
+      "compared_at": [
+        1467,
+        2048
+      ],
+      "width_rounding_pixels": -0.5,
+      "mean_absolute_channel_error": 2.4502,
+      "psnr_db": 34.11
+    },
+    "texture-mobile.webp": {
+      "size": [
+        1467,
+        2048
+      ],
+      "compared_at": [
+        1467,
+        2048
+      ],
+      "width_rounding_pixels": -0.25,
+      "mean_absolute_channel_error": 3.574,
+      "psnr_db": 31.01
+    }
+  },
+  "source_size": [
+    11738,
+    16384
+  ]
+}

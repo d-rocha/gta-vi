@@ -1,0 +1,392 @@
+[
+  {
+    "id": "lummox-county",
+    "name": "Lummox County",
+    "category": "county",
+    "coordinates": {
+      "u": 0.49590774,
+      "v": 0.18475073
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "leonard-county",
+    "name": "Leonard County",
+    "category": "county",
+    "coordinates": {
+      "u": 0.7094494,
+      "v": 0.35057318
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "kelly-county",
+    "name": "Kelly County",
+    "category": "county",
+    "coordinates": {
+      "u": 0.41889881,
+      "v": 0.38949613
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "vice-dale-county",
+    "name": "Vice-Dale County",
+    "category": "county",
+    "coordinates": {
+      "u": 0.73400298,
+      "v": 0.57717942
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "mariana-county",
+    "name": "Mariana County",
+    "category": "county",
+    "coordinates": {
+      "u": 0.40178571,
+      "v": 0.74140229
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "vice-city",
+    "name": "Vice City",
+    "category": "city",
+    "coordinates": {
+      "u": 0.6811756,
+      "v": 0.52172754
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "vice-beach",
+    "name": "Vice Beach",
+    "category": "city",
+    "coordinates": {
+      "u": 0.87574405,
+      "v": 0.4881365
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "port-gellhorn",
+    "name": "Port Gellhorn",
+    "category": "city",
+    "coordinates": {
+      "u": 0.29017857,
+      "v": 0.35030658
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "ambrosia",
+    "name": "Ambrosia",
+    "category": "city",
+    "coordinates": {
+      "u": 0.55803571,
+      "v": 0.34897361
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "hamlet",
+    "name": "Hamlet",
+    "category": "city",
+    "coordinates": {
+      "u": 0.56212798,
+      "v": 0.69581445
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "grassrivers",
+    "name": "Grassrivers",
+    "category": "nature",
+    "coordinates": {
+      "u": 0.44494048,
+      "v": 0.67128766
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "bonanza",
+    "name": "Bonanza",
+    "category": "city",
+    "coordinates": {
+      "u": 0.48065476,
+      "v": 0.12263396
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "millport",
+    "name": "Millport",
+    "category": "city",
+    "coordinates": {
+      "u": 0.66815476,
+      "v": 0.21540922
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "grayson",
+    "name": "Grayson",
+    "category": "city",
+    "coordinates": {
+      "u": 0.37016369,
+      "v": 0.20234604
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "capri",
+    "name": "Capri",
+    "category": "city",
+    "coordinates": {
+      "u": 0.26971726,
+      "v": 0.52865902
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "watson-bay",
+    "name": "Watson Bay",
+    "category": "city",
+    "coordinates": {
+      "u": 0.42559524,
+      "v": 0.71314316
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "southwind",
+    "name": "Southwind",
+    "category": "city",
+    "coordinates": {
+      "u": 0.31696429,
+      "v": 0.87283391
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "key-lento",
+    "name": "Key Lento",
+    "category": "island",
+    "coordinates": {
+      "u": 0.57328869,
+      "v": 0.85017329
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "vcia",
+    "name": "Vice City International Airport",
+    "category": "airport",
+    "coordinates": {
+      "u": 0.56956845,
+      "v": 0.57424687
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "mile-zero",
+    "name": "Mile Zero Air Station",
+    "category": "airport",
+    "coordinates": {
+      "u": 0.25967262,
+      "v": 0.88882965
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "draper-island",
+    "name": "Draper Island",
+    "category": "island",
+    "coordinates": {
+      "u": 0.22767857,
+      "v": 0.28845641
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "mount-kalaga",
+    "name": "Mount Kalaga National Park",
+    "category": "nature",
+    "coordinates": {
+      "u": 0.49590774,
+      "v": 0.21274327
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "lake-leonida",
+    "name": "Lake Leonida",
+    "category": "nature",
+    "coordinates": {
+      "u": 0.61272321,
+      "v": 0.30445215
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "interstate-297",
+    "name": "Interstate 297",
+    "category": "highway",
+    "coordinates": {
+      "u": 0.41145833,
+      "v": 0.26019728
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "interstate-404",
+    "name": "Interstate 404",
+    "category": "highway",
+    "coordinates": {
+      "u": 0.31770833,
+      "v": 0.49293522
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "interstate-97",
+    "name": "Interstate 97",
+    "category": "highway",
+    "coordinates": {
+      "u": 0.73660714,
+      "v": 0.28099174
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "gellhorn-raceway",
+    "name": "Gellhorn Raceway",
+    "category": "landmark",
+    "coordinates": {
+      "u": 0.28459821,
+      "v": 0.43215143
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "belville",
+    "name": "Belville",
+    "category": "city",
+    "coordinates": {
+      "u": 0.66852679,
+      "v": 0.39109571
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "waning-sands",
+    "name": "Waning Sands",
+    "category": "city",
+    "coordinates": {
+      "u": 0.7563244,
+      "v": 0.3129832
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  },
+  {
+    "id": "hyde-island",
+    "name": "Hyde Island",
+    "category": "island",
+    "coordinates": {
+      "u": 0.5796131,
+      "v": 0.09437483
+    },
+    "description": null,
+    "source": "provided-map",
+    "verificationStatus": "map-label",
+    "visited": false
+  }
+]

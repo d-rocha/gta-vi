@@ -1,0 +1,12 @@
+{
+  "vertices": 23530,
+  "indices": 139320,
+  "normals": 23530,
+  "uvs": 23530,
+  "texture": [
+    1467,
+    2048
+  ],
+  "height": 0.09449739009141922,
+  "draw_calls": 1
+}

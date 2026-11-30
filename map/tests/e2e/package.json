@@ -1,0 +1,13 @@
+{
+  "name": "leonida-browser-checks",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "check:map": "node browser.mjs",
+    "check:glb": "node glb.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}
