@@ -8,10 +8,11 @@ const TABS = [
   { tab: 'guia', to: '/guia', icon: 'target', label: 'Guia' },
   { tab: 'mapa', to: '/mapa', icon: 'map', label: 'Mapa' },
   { tab: 'trofeus', to: '/trofeus', icon: 'trophy', label: 'Troféus' },
+  { tab: 'veiculos', to: '/veiculos', icon: 'car', label: 'Veículos' },
   { tab: 'mais', to: '/mais', icon: 'grid', label: 'Mais' }
 ]
 const seg = computed(() => route.path.split('/')[1] || 'inicio')
-const tab = computed(() => (['guia', 'missao', 'capitulo'].includes(seg.value) ? 'guia' : ['', 'inicio'].includes(seg.value) ? 'inicio' : ['mapa', 'trofeus'].includes(seg.value) ? seg.value : 'mais'))
+const tab = computed(() => (['guia', 'missao', 'capitulo'].includes(seg.value) ? 'guia' : ['', 'inicio'].includes(seg.value) ? 'inicio' : ['mapa', 'trofeus', 'veiculos'].includes(seg.value) ? seg.value : 'mais'))
 useHead({
   htmlAttrs: { 'data-theme': computed(() => (theme.isDark.value ? 'dark' : 'light')) },
   bodyAttrs: { 'data-route': seg },

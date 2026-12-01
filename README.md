@@ -38,6 +38,17 @@ Quando o mapa está afastado, esses pontos são desenhados como bolinhas num can
 
 A pasta `map/` mantém o atlas original (com o modo 3D em Three.js/TresJS), os scripts de geração e a documentação.
 
+## Veículos
+
+A aba **Veículos** lista os 482 veículos do GTA VI (carros, motos, barcos, aviões, helicópteros, bicicletas, reboques e trens), com busca por nome ou fabricante, filtro por tipo e classe, "só com local no mapa" e ordenação pelos mais comuns nas ruas. Cada veículo mostra até três lugares onde aparece, que abrem no mapa.
+
+- Dados dos modelos e pontos no mapa: GTAVIMap (arquivos do jogo).
+- Lista, tipo e fotos (272 veículos): GTA Wiki, categoria "Vehicles in GTA VI", sem as páginas marcadas como conteúdo vazado. Os demais mostram uma ilustração própria.
+
+```bash
+python3 scripts/vehicles.py   # gera public/data/vehicles.json e baixa as fotos para public/veiculos/
+```
+
 ## Estrutura
 
 - `app/pages/` — início, guia, missão, mapa, troféus, mais, colecionáveis, estranhos, atividades, segredos, códigos, mundo, progresso

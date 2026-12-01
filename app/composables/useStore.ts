@@ -11,6 +11,7 @@ type Prefs = {
   mapCats: string[] | null
   mapHideFound: boolean
   mapStyle?: 'jogo' | 'atlas'
+  vehType?: string
   eggTypes: string[] | null
   collectGroups: string[] | null
 }

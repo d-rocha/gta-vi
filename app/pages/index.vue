@@ -44,6 +44,7 @@ const trophies = computed(() => TROPHIES.filter(trophyDone).length)
           <NuxtLink to="/guia" class="hub-card"><AppIcon name="target" /><b>Missões</b><small>{{ MISSIONS.length }} em {{ CHAPTERS.length }} capítulos</small></NuxtLink>
           <NuxtLink to="/colecionaveis" class="hub-card"><AppIcon name="gem" /><b>Colecionáveis</b><small>Cartas, WAiNK, flamingos…</small></NuxtLink>
           <NuxtLink to="/segredos" class="hub-card"><AppIcon name="eye" /><b>Segredos</b><small>{{ SECRET_LIST.length }} mistérios e easter eggs</small></NuxtLink>
+          <NuxtLink to="/veiculos" class="hub-card"><AppIcon name="car" /><b>Veículos</b><small>Carros, motos, barcos e aviões</small></NuxtLink>
           <NuxtLink to="/codigos" class="hub-card"><AppIcon name="pad" /><b>Códigos</b><small>{{ CHEATS.length }} truques</small></NuxtLink>
           <NuxtLink to="/estranhos" class="hub-card"><AppIcon name="users" /><b>Estranhos & extras</b><small>{{ SIDE_STORIES.length }} linhas de missões</small></NuxtLink>
         </div>

@@ -30,6 +30,18 @@ Leonida é um guia de fãs, gratuito e não oficial, sem afiliação, patrocíni
 - **Uso no projeto:** Cerca de 4.900 locais do mundo (public/data/world.json): posições, nomes e dicas. Não foram usados o código, os ícones nem as imagens do site.
 - **Direitos:** O site autoriza: "Você pode reutilizar os dados coletados pelo GTAVIMap, respeitando os direitos dos titulares do jogo. Reutilizar ou redistribuir o código-fonte original do site exige autorização do autor."
 
+### [Veículos do GTA VI (dados)](https://jeanropke.github.io/GTAVIMap/)
+
+- **Autor/titular:** GTAVIMap (jeanropke)
+- **Uso no projeto:** Modelos de veículos dos arquivos do jogo: nome, categoria e os pontos onde aparecem no mapa (public/data/vehicles.json).
+- **Direitos:** Reuso autorizado pelo site: "Você pode reutilizar os dados coletados pelo GTAVIMap, respeitando os direitos dos titulares do jogo."
+
+### [Veículos do GTA VI (lista, tipo e fotos)](https://gta.wiki/)
+
+- **Autor/titular:** GTA Wiki (gta.wiki) e colaboradores
+- **Uso no projeto:** Lista da categoria "Vehicles in GTA VI", tipo de cada veículo e imagem do GTA VI da página (public/veiculos, 480 px em WebP). Páginas marcadas como conteúdo vazado ficam de fora.
+- **Direitos:** Imagens do jogo (© Rockstar Games) enviadas à wiki; usadas neste guia de fãs, sem fins comerciais, com crédito; removo a pedido do titular.
+
 ### [Leaflet](https://leafletjs.com)
 
 - **Autor/titular:** Volodymyr Agafonkin e colaboradores
@@ -81,6 +93,12 @@ Leonida é um guia de fãs, gratuito e não oficial, sem afiliação, patrocíni
 - **Autor/titular:** gerados pelo autor do projeto
 - **Uso no projeto:** public/personagens/*.webp, tela inicial.
 - **Direitos:** Imagens criadas para este projeto. Os personagens retratados são © Rockstar Games.
+
+### Ilustrações dos veículos
+
+- **Autor/titular:** feitas no projeto
+- **Uso no projeto:** Silhuetas por tipo e classe para os veículos sem foto.
+- **Direitos:** Criadas para este projeto.
 
 ### Ícones, imagem de compartilhamento e interface
 

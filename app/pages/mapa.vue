@@ -5,7 +5,9 @@ import { P } from '~/utils/icons.js'
 
 const route = useRoute()
 const { toast } = useUi()
-const all = computed(() => allPoints())
+// ponto temporário vindo do catálogo de veículos (/mapa?u=…&v=…&n=…)
+const extra = ref<any>(null)
+const all = computed(() => (extra.value ? [...allPoints(), extra.value] : allPoints()))
 const cats = Object.keys(LOC_CATS)
 const DEFAULT_CATS = cats.filter((c) => c !== 'highway' && c !== 'county')
 const active = ref(new Set<string>(store.pref('mapCats') || DEFAULT_CATS))
@@ -218,6 +220,14 @@ watch([visible, () => JSON.stringify(store.state.done)], render)
 watch(sel, (p, old) => { if (!p && old) { markers.get(old.id)?.setIcon(icon(old)); sig.delete(old.id); if (old.kind === 'world') render() } })
 
 function focusFromQuery() {
+  const u = Number(route.query.u), v = Number(route.query.v)
+  if (route.query.u && u >= 0 && u <= 1 && v >= 0 && v <= 1) {
+    const name = String(route.query.n || 'Veículo')
+    extra.value = { id: `veh:${u},${v}`, name, cat: 'vehicles', u, v, kind: 'world', type: 'Onde encontrar', desc: `Um dos lugares onde o ${name} aparece.`, color: LOC_CATS.vehicles.color, glyph: LOC_CATS.vehicles.glyph }
+    if (!active.value.has('vehicles')) { active.value = new Set([...active.value, 'vehicles']); persist() }
+    nextTick(() => { render(); select(extra.value, true) })
+    return
+  }
   const want = String(route.query.p || '')
   const mi = !want.includes(':') ? (missionById(want) as any) : null
   const p = all.value.find((x: any) => x.id === want) || (mi?.loc ? all.value.find((x: any) => x.id === `ms:${mi.loc}`) : null)
@@ -225,7 +235,7 @@ function focusFromQuery() {
   if (!active.value.has(p.cat)) { active.value = new Set([...active.value, p.cat]); persist() }
   nextTick(() => { render(); select(p, true) })
 }
-watch(() => route.query.p, focusFromQuery)
+watch(() => [route.query.p, route.query.u, route.query.v], focusFromQuery)
 
 // ---- busca
 const q = ref('')
@@ -239,7 +249,7 @@ function go(p: any) {
 
 // ---- card: detalhes, compartilhar, editar
 const catOf = (p: any) => LOC_CATS[p.cat]
-const catCount = computed(() => { const s = sel.value; if (!s) return ''; const l = all.value.filter((x: any) => (s.kind === 'world' ? x.type === s.type : x.cat === s.cat)); return `${l.filter(pointDone).length} de ${l.length}` })
+const catCount = computed(() => { const s = sel.value; if (!s || s.id.startsWith('veh:')) return ''; const l = all.value.filter((x: any) => (s.kind === 'world' ? x.type === s.type : x.cat === s.cat)); return `${l.filter(pointDone).length} de ${l.length}` })
 const detailTo = computed(() => { const p = sel.value; return !p ? '' : p.kind === 'mission' ? `/missao/${p.id}` : p.kind === 'side' ? '/estranhos' : '' })
 const missionsHere = computed(() => (sel.value?.kind === 'loc' ? MISSIONS.filter((m: any) => m.loc === sel.value.ref.id).length : 0))
 const editing = ref<any>(null)
