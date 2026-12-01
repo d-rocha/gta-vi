@@ -116,13 +116,21 @@ def wiki_vehicles():
     return pages
 
 
+# só imagens que mostram o próprio veículo: 3/4 frontal, "an extended look" e fotos de coleção.
+# Capturas de trailers, cartões-postais e telas oficiais muitas vezes mostram outra coisa.
+GOOD = ('-GTAVI-FrontQuarter', '-GTAVI-AnExtendedLook', '-GTAVI-Collection')
+good = lambda name: any(g in name for g in GOOD) and 'leak' not in name.lower()
+
+
 def gta6_image(p):
     """URL de uma imagem do GTA VI da página (a principal, ou uma 'FrontQuarter' do GTA VI)."""
     src = (p.get('original') or {}).get('source', '')
-    if '-GTAVI-' in src:
+    if good(src):
         return src
-    files = [i['title'] for i in p.get('images', []) if '-GTAVI-' in i['title']]
-    files.sort(key=lambda t: (0 if 'FrontQuarter' in t else 1 if 'Official' in t else 2, len(t)))
+    key = norm(p['title'].split(' (')[0])
+    files = [i['title'] for i in p.get('images', []) if good(i['title'])]
+    # prefere arquivos com o nome do próprio veículo (a página pode mostrar variantes ou outros modelos)
+    files.sort(key=lambda t: (0 if norm(t[5:].split('-GTAVI-')[0]) == key else 1, 0 if 'FrontQuarter' in t else 1, len(t)))
     if not files:
         return None
     r = wiki({'action': 'query', 'titles': files[0], 'prop': 'imageinfo', 'iiprop': 'url'})
@@ -152,6 +160,46 @@ def name_type(en):
     return ('carros', 'Edições especiais')
 
 
+def search_image(core):
+    """Busca na wiki uma imagem do GTA VI cujo arquivo contenha o nome do veículo (para os sem página na categoria)."""
+    key = norm(core)
+    if len(key) < 3:
+        return None
+    r = wiki({'action': 'query', 'list': 'search', 'srsearch': core, 'srlimit': 4, 'srnamespace': 0})
+    titles = [x['title'] for x in r['query']['search']]
+    if not titles:
+        return None
+    r = wiki({'action': 'query', 'titles': '|'.join(titles), 'prop': 'images', 'imlimit': 'max'})
+    files = [i['title'] for p in r['query']['pages'].values() for i in p.get('images', [])
+             if good(i['title']) and norm(i['title'][5:].split('-GTAVI-')[0]) == key]
+    files.sort(key=lambda t: (0 if 'FrontQuarter' in t else 1, len(t)))
+    if not files:
+        return None
+    r = wiki({'action': 'query', 'titles': files[0], 'prop': 'imageinfo', 'iiprop': 'url'})
+    for x in r['query']['pages'].values():
+        return (x.get('imageinfo') or [{}])[0].get('url')
+
+
+GENERIC = {'bus', 'trailer', 'boats', 'car', 'box', 'tanker', 'small', 'tip', 'fuel', 'food', 'advert'}
+
+
+def prefix_image(core):
+    """Arquivos do GTA VI no acervo da wiki com o nome do modelo (ou, numa pintura especial, do modelo base)."""
+    words = core.split()
+    for cand in [core] + ([words[-1]] if len(words) > 1 else []):
+        if cand.lower().strip('()') in GENERIC or cand.startswith('('):
+            continue
+        pre = re.sub(r'[^A-Za-z0-9]', '', cand)
+        if len(pre) < 3:
+            continue
+        r = wiki({'action': 'query', 'list': 'allimages', 'aiprefix': pre + '-GTAVI', 'ailimit': 20})
+        imgs = [i for i in r['query']['allimages'] if good(i['name']) and norm(i['name'].split('-GTAVI-')[0]) == norm(pre)]
+        if imgs:
+            imgs.sort(key=lambda i: (0 if 'FrontQuarter' in i['name'] else 1, len(i['name'])))
+            return imgs[0]['url']
+    return None
+
+
 def wiki_type(p):
     cats = [c['title'][9:] for c in p.get('categories', [])]
     for keys, tc in WIKI_CAT:
@@ -172,10 +220,13 @@ def main():
     models = gtavimap_models()
     pages = wiki_vehicles()
     leaked = {t for t, p in pages.items() if any('leaked' in c['title'].lower() for c in p.get('categories', []))}
-    wiki_by = {norm(t): t for t in pages if t not in leaked}
+    # os veículos do GTAVIMap estão nos arquivos do jogo lançado: para eles valem também as páginas que a
+    # wiki marca como vazadas (as imagens usadas são capturas do GTA VI, nunca arquivos de vazamento)
+    wiki_by = {norm(t): t for t in pages}
     out, used = [], set()
     wiki_keys = sorted(wiki_by, key=len, reverse=True)
     makers = {manufacturer(p) for p in pages.values()} - {''}  # fabricantes reconhecidos pela wiki
+    makers |= {'Airgator', 'Del Perro', 'Hauners', 'Jack Sheepe', 'Cartright', 'Dundreary', 'Emperor', 'Mer-Can', 'Lapwing', 'Hulls', 'Fathom'}
     for k, d in models.items():
         en = d['en']
         year = (re.search(r'\((\d{4})\)', en) or [None, None])[1]
@@ -191,7 +242,9 @@ def main():
                 title = wiki_by[norm(cand)]
                 break
         if not title:
-            nb = norm(base)
+            # sem o fabricante ("Emperor Sultan" é um Sultan da Emperor), o maior nome da wiki contido no nome
+            mk = next((m for m in sorted(makers, key=len, reverse=True) if base.startswith(m + ' ')), '')
+            nb = norm(base[len(mk):] if mk else base)
             hit = next((w for w in wiki_keys if len(w) >= 4 and w in nb), None)
             title = wiki_by[hit] if hit else None
         p = pages.get(title) if title else None
@@ -202,23 +255,25 @@ def main():
         sp = d['spawns']
         pick = sp[:: max(1, len(sp) // 3)][:3]  # até 3 lugares espalhados
         npt = re.sub(r"^'\d\d\s+", '', re.sub(r'\s*\(\d{4}\)', '', d['pt'])).strip()
+        core = base[len(mf) + 1:] if mf and base.startswith(mf + ' ') else base
         out.append({'id': k.replace('native_vehicle_model_', 'v'), 'n': npt,
                     'en': base if base != npt else None, 'f': mf, 'y': year,
-                    't': t, 'c': c, 'sp': len(sp), 'loc': pick, 'wiki': title, '_p': p})
+                    't': t, 'c': c, 'sp': len(sp), 'loc': pick, 'wiki': title, '_p': p, '_core': core})
     for title, p in pages.items():  # veículos da wiki que não aparecem nos arquivos do mapa
         if title in leaked or title in used or title.startswith('Unnamed'):
             continue
         t, c = wiki_type(p)
         out.append({'id': 'w' + norm(title)[:24], 'n': title, 'en': None, 'f': manufacturer(p), 'y': None, 't': t, 'c': c,
-                    'sp': 0, 'loc': [], 'wiki': title, '_p': p})
+                    'sp': 0, 'loc': [], 'wiki': title, '_p': p, '_core': re.sub(r'\s*\(.*?\)', '', title)})
     # fotos
     os.makedirs(OUT_DIR, exist_ok=True)
     have = []
     for v in out:
         p = v.pop('_p')
+        core = v.pop('_core', None)
         dst = os.path.join(OUT_DIR, v['id'] + '.webp')
-        if not os.path.exists(dst) and p:
-            url = gta6_image(p)
+        if not os.path.exists(dst) and (p or core):
+            url = (gta6_image(p) if p else None) or (search_image(core) if core else None) or (prefix_image(core) if core else None)
             if url:
                 try:
                     time.sleep(0.3)

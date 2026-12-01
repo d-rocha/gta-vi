@@ -39,7 +39,7 @@ Leonida é um guia de fãs, gratuito e não oficial, sem afiliação, patrocíni
 ### [Veículos do GTA VI (lista, tipo e fotos)](https://gta.wiki/)
 
 - **Autor/titular:** GTA Wiki (gta.wiki) e colaboradores
-- **Uso no projeto:** Lista da categoria "Vehicles in GTA VI", tipo de cada veículo e imagem do GTA VI da página (public/veiculos, 480 px em WebP). Páginas marcadas como conteúdo vazado ficam de fora.
+- **Uso no projeto:** Lista da categoria "Vehicles in GTA VI", tipo de cada veículo e imagens do GTA VI que mostram o veículo (3/4 frontal, "an extended look" e coleção), em public/veiculos (480 px, WebP). Arquivos de vazamento nunca são usados; páginas marcadas como vazadas só valem para veículos presentes no jogo lançado.
 - **Direitos:** Imagens do jogo (© Rockstar Games) enviadas à wiki; usadas neste guia de fãs, sem fins comerciais, com crédito; removo a pedido do titular.
 
 ### [Leaflet](https://leafletjs.com)
