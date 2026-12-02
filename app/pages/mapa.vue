@@ -249,7 +249,7 @@ function go(p: any) {
 
 // ---- card: detalhes, compartilhar, editar
 const catOf = (p: any) => LOC_CATS[p.cat]
-const catCount = computed(() => { const s = sel.value; if (!s || s.id.startsWith('veh:')) return ''; const l = all.value.filter((x: any) => (s.kind === 'world' ? x.type === s.type : x.cat === s.cat)); return `${l.filter(pointDone).length} de ${l.length}` })
+const catCount = computed(() => { const s = sel.value; if (!s || s.id.startsWith('veh:')) return ''; const l = all.value.filter((x: any) => (s.kind === 'world' ? x.type === s.type : x.cat === s.cat)); return `${l.filter(pointDone).length}/${l.length}` })
 const detailTo = computed(() => { const p = sel.value; return !p ? '' : p.kind === 'mission' ? `/missao/${p.id}` : p.kind === 'side' ? '/estranhos' : '' })
 const missionsHere = computed(() => (sel.value?.kind === 'loc' ? MISSIONS.filter((m: any) => m.loc === sel.value.ref.id).length : 0))
 const editing = ref<any>(null)
@@ -344,7 +344,7 @@ useHead({ title: 'Mapa de Leonida · Leonida' })
         <div v-if="sel" :key="sel.id" ref="card" class="pincard" :class="{ below: cardPos.below }" :style="{ left: cardPos.x + 'px', top: cardPos.y + 'px', '--ax': cardPos.arrow + 'px' }" @click.stop>
           <header>
             <span class="pincard-ic" :style="{ '--c': sel.color }"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" v-html="(P as any)[sel.glyph]" /></span>
-            <p class="kicker">{{ sel.kind === 'world' ? sel.type : catOf(sel).label }} <span class="mono">{{ catCount }}</span></p>
+            <p class="kicker" :title="sel.kind === 'world' ? sel.type : catOf(sel).label"><span class="pc-cat">{{ sel.kind === 'world' ? sel.type : catOf(sel).label }}</span><span class="mono pc-count">{{ catCount }}</span></p>
             <button class="ibtn sm" aria-label="Compartilhar" @click="share"><AppIcon name="share" /></button>
             <button class="ibtn sm" aria-label="Fechar" @click="sel = null"><AppIcon name="x" /></button>
           </header>
